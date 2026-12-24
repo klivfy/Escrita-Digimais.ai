@@ -12,7 +12,7 @@ Gerado por `src/tests/naturalness.test.ts` (rode `UPDATE_NATURALNESS=1 npx vites
 
 | Caso | F1 natural | F1 estruturada | Rótulos (nat/est) | 3ª pessoa (nat/est) | Palavras/frase (nat/est) | Tamanho vs humano (nat) |
 |---|---|---|---|---|---|---|
-| vpn-andamento | 0.637 | 0.504 | 3/5 | 0/2 | 7.1/6.6 | 1.31 |
+| vpn-andamento | 0.649 | 0.504 | 3/5 | 0/2 | 7.2/6.6 | 1.33 |
 | outlook-confirmacao | 0.604 | 0.542 | 2/3 | 0/0 | 7.3/6.4 | 1.53 |
 | planilha-informacoes | 0.688 | 0.677 | 2/2 | 0/0 | 6.6/7.2 | 1.33 |
 | arquivo-pendencia | 0.632 | 0.597 | 1/3 | 0/0 | 5.9/6 | 1.62 |
@@ -20,7 +20,7 @@ Gerado por `src/tests/naturalness.test.ts` (rode `UPDATE_NATURALNESS=1 npx vites
 | software-aprovacao | 0.673 | 0.673 | 3/3 | 0/0 | 8/8 | 1.24 |
 | armazenamento-encaminhamento | 0.69 | 0.612 | 1/1 | 0/0 | 5.8/6.7 | 1.21 |
 | pasta-sem-retorno | 0.739 | 0.731 | 1/1 | 0/0 | 6.4/6.8 | 1.12 |
-| **Média** | **0.674** | **0.633** | 1.75/2.5 | 0/0.375 | 6.637/6.813 | 1.311 |
+| **Média** | **0.675** | **0.633** | 1.75/2.5 | 0/0.375 | 6.65/6.813 | 1.314 |
 
 ## Casos reais (fora do repositório)
 O repositório é público: **nunca** commite chamados reais. Para medir com casos reais, crie na raiz do projeto o arquivo `casos-reais.local.json` (ignorado pelo Git) e rode `CASOS_REAIS=1 npx vitest run src/tests/naturalness.test.ts`. Será criado `casos-reais.relatorio.local.md` (também ignorado) com texto gerado e texto humano lado a lado.
@@ -55,7 +55,7 @@ Olá, Maria,
 
 Passamos para informar o andamento do seu chamado.
 
-Resumo da situação: Usuário sem acesso à VPN desde ontem. Até aqui, resetamos a senha no AD e testamos conexão com a sua conta. O que observamos: Conexão ok no nosso teste.
+Resumo da situação: Usuário sem acesso à VPN desde ontem. Até aqui, resetamos a senha no AD e testamos a conexão com a sua conta. O que observamos: Conexão ok no nosso teste.
 
 O que ainda está pendente: Aguardamos seu teste. Em seguida, vamos validar com você amanhã.
 

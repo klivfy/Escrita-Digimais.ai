@@ -5,7 +5,7 @@
  * exatamente o que mudou para que a alteração nunca seja silenciosa.
  */
 
-import { FUTURE_FIRST_PERSON, NOUNS, PARTICIPLE_OPENERS, PAST_FIRST_PERSON, POSSESSIVES } from '../config/voice-lists';
+import { ARTICLE_NOUNS, ARTICLE_VERBS, FUTURE_FIRST_PERSON, NO_ARTICLE_NOUNS, NOUNS, PARTICIPLE_OPENERS, PAST_FIRST_PERSON, POSSESSIVES } from '../config/voice-lists';
 import type { Gender, NounInfo } from '../config/voice-lists';
 
 /** Particípios também no feminino e no plural ("Validadas as permissões"), sem alterar a lista de configuração. */
@@ -108,6 +108,29 @@ const nounOf = (w: string): NounInfo | undefined => {
   return Object.prototype.hasOwnProperty.call(NOUNS, key) ? NOUNS[key] : undefined;
 };
 const possessiveFor = (n: NounInfo): string => POSSESSIVE[n.gender][n.plural ? 1 : 0];
+
+/** Continuação de um verbo: " driver de som" vira " o driver de som" quando o substantivo conhecido vem logo em seguida. */
+export function withArticle(rest: string): string {
+  const noun = /^\s+(\p{L}+)(?![\p{L}\p{N}_-])/u.exec(rest)?.[1];
+  const key = noun ? strip(noun) : '';
+  const info = noun ? (nounOf(noun) ?? (Object.prototype.hasOwnProperty.call(ARTICLE_NOUNS, key) ? ARTICLE_NOUNS[key] : undefined)) : undefined;
+  if (!noun || !info || info.plural || NO_ARTICLE_NOUNS.includes(key)) return rest;
+  return ` ${info.gender === 'm' ? 'o' : 'a'}${rest}`;
+}
+
+const ARTICLE_VERB = new RegExp(`(?<!\\p{L})(${ARTICLE_VERBS.join('|')})(?=\\s+(\\p{L}+))`, 'giu');
+
+/** "Atualizamos driver de som" vira "Atualizamos o driver de som", só com verbo e substantivo das listas. */
+export function addArticles(text: string): VoiceResult {
+  const changes: VoiceChange[] = [];
+  const out = text.replace(ARTICLE_VERB, (verb: string, _v: string, noun: string, offset: number) => {
+    const rest = text.slice(offset + verb.length);
+    const added = withArticle(rest).slice(0, withArticle(rest).length - rest.length);
+    if (added) changes.push({ from: `${verb} ${noun}`, to: `${verb}${added} ${noun}` });
+    return `${verb}${added}`;
+  });
+  return { text: out, changes };
+}
 
 /**
  * "Usuário" seguido de nome próprio indica outra pessoa; nesse caso não se converte.

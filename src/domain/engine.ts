@@ -13,7 +13,7 @@ import { renderPlan } from './renderer';
 import { findingsToWarnings, reviewText } from './review';
 import { maskContext, scanContext } from './sensitive';
 import { evaluateSufficiency, recommendedWarnings } from './sufficiency';
-import { dedupeChanges, toRecipientVoice, toTeamVoice } from './voice';
+import { addArticles, dedupeChanges, toRecipientVoice, toTeamVoice } from './voice';
 import type { VoiceChange } from './voice';
 import type {
   BlockReason,
@@ -177,6 +177,11 @@ export function generate(
     };
     classified.actionsDone = classified.actionsDone.map(convert);
     classified.actionsPlanned = classified.actionsPlanned.map(convert);
+    classified.actionsDone = classified.actionsDone.map((text) => {
+      const out = addArticles(text);
+      voiceChanges.push(...out.changes);
+      return out.text;
+    });
     if (classified.observedResult) classified.observedResult = convert(classified.observedResult);
     if (settings.recipient === 'user') {
       // Texto escrito ao próprio usuário: referências a ele deixam de ser em terceira pessoa.
