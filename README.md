@@ -39,6 +39,8 @@ src/
     planner        plano de seções da mensagem
     renderer       formatação do plano em texto
     risks, review  riscos e estilo; revisão de texto gerado ou editado
+    proofread      correção de acento e grafia por lista de frequência (só sugere)
+    agreement      concordância, crase e uso de palavras parecidas por regras fechadas (só sugere)
     quality        indicadores de 0 a 100 e regras acionadas
     engine         pipeline completo
   config/          dados: vocabulário, templates, blueprints, campos, perfil padrão, validação do perfil
@@ -113,6 +115,14 @@ A interface segue o Material Design 3: papéis de cor tonais (tema claro e escur
 6. “Copiar texto”. Em seguida, a extensão oferece limpar o conteúdo.
 7. Limpou sem querer? “Desfazer limpeza” fica disponível por 30 segundos e restaura o conteúdo. Depois disso, ele é descartado da memória. A limpeza por inatividade nunca é desfeita, e “Limpar tudo” com a opção de apagar os dados salvos também descarta a possibilidade de desfazer. Os botões de limpar têm um escopo cada: “Limpar tudo” (cabeçalho, com confirmação), “Limpar formulário e prévia” (em “Mais ações”, com desfazer) e, no modo “Revisar texto pronto”, “Limpar revisão”, que apaga só a revisão e preserva o formulário de geração.
 
+### Corrigir texto
+O botão “Corrigir texto” abre um modo que sugere correções em duas camadas, sempre locais. Ortografia: acento ausente (“nao” por “não”) e palavras comuns escritas errado (“atualizaçao” por “atualização”), por uma lista de frequência do português. Regras fechadas: plural do substantivo e gênero do artigo (“os relatório”, “o senha”), adjetivo e particípio (“a lentidão foi resolvido”), verbo depois de sujeito plural (“as falhas persiste”), “houveram”, “fazem cinco horas”, “existe muitos”, crase em locuções (“à disposição”, “à tarde” depois de dia da semana, “encaminhado à infraestrutura”), “abaixo” e uso de “mas” e “mais”, “há” e “a”, “porquê” e “houve”. Cada sugestão mostra o trecho, a troca, a regra e o motivo, e só vale quando você aceita. “Aceitar acentos e grafia” aplica de uma vez só as de ortografia; as de regra são conferidas uma a uma. “Desfazer a última alteração” volta o texto e “Ignorar” vale só até a próxima verificação.
+
+Limites: não é revisão gramatical completa e deixa passar muitos erros (só substantivos do léxico em `src/config/proofread/agreement-lexicon.ts` entram nas regras; nomes de pessoa ficam sem regra de gênero). Siglas, códigos, caminhos, e-mails, nomes próprios no meio da frase e termos de TI são ignorados. A lista de palavras (cerca de 1 MB) fica em arquivo separado e só é carregada na primeira verificação. Os campos de texto também pedem a verificação do próprio navegador em português. O texto nunca é enviado nem salvo. Medidas e limites em `docs/ESTUDO-CORRECAO-TEXTO.md`.
+
+### Próximo passo e tipos mais usados
+Depois de copiar um texto, o painel sugere até dois próximos passos comuns daquele atendimento (por exemplo, depois de "Solicitar informações": "Comunicar andamento" ou "Registrar pendência"). Escolher um passo troca o tipo e mantém os campos preenchidos para revisão; nada é gerado nem copiado sozinho. Os passos ficam em `src/config/dialogue.ts` e respeitam os tipos desativados pela organização. Com "Aprender com as redações que eu mantenho" ligado, a extensão reordena os passos pelo que o analista costuma escolher e mostra, abaixo do tipo, os tipos que ele mais copia ("Mais usados"). Só contagens são guardadas (`use.<tipo>` e `seq.<tipo>.<tipo>`), nunca texto.
+
 ### Revisar um texto pronto
 O botão “Revisar texto pronto” abre um modo só de revisão: cole um texto que você já escreveu, escolha o tipo e o destinatário e receba alertas, sugestões e indicadores pelas mesmas regras locais. O texto nunca é alterado, enviado ou salvo. O contexto opcional (evidência registrada, confirmação do usuário, prazo já definido) evita alertas indevidos, porque o revisor não vê o chamado.
 
@@ -163,6 +173,33 @@ Publique a chave pública em `profileSigningPublicKeys` pela política e distrib
 
 ## Licença
 Domínio público (Unlicense). Veja `LICENSE`.
+
+### Biblioteca de modelos (opcional)
+Textos prontos da instituição, escolhidos e revisados por pessoas, importados em Configurações (arquivo de exemplo em `examples/biblioteca-exemplo.json`). Cada modelo tem `id`, `title`, `types` (tipos de comunicação), `recipients` (opcional), `text`, `keywords` (opcional) e `reviewedAt` (opcional, AAAA-MM-DD). O texto pode usar campos entre chaves: `{nome}`, `{chamado}`, `{data}`, `{prazo}`, `{equipe}`, `{sistema}` e `{equipamento}`; qualquer outro campo é recusado. Limites: 400 KB, 200 modelos e 1.500 caracteres por modelo. Na importação, cada modelo passa pela detecção de dado sensível e pelas regras de revisão; se algum for recusado, nada é importado e a tela lista o motivo de cada um. Avisos que não impedem o uso (por exemplo, sigla não explicada) aparecem para o curador. Com `profileSigningPublicKeys` na política, só vale arquivo assinado:
+```
+node scripts/sign-profile.mjs sign-library biblioteca.json chave-da-org.private.pem
+```
+Com a biblioteca importada, o modo "Gerar texto" ganha "Buscar um modelo pronto da instituição (opcional)": o analista digita o que precisa dizer e vê até 3 modelos (do tipo e do destinatário escolhidos, ou de todos os tipos se marcar a opção), com "Nenhum destes". A busca compara trechos de letras com o título, as palavras-chave e o texto do modelo; no experimento do estudo o modelo certo ficou entre os 3 primeiros em 98% das consultas e em 1º em 91%, por isso a extensão nunca escolhe sozinha. Escolher um modelo leva o texto para a prévia editável: o nome, o prazo e a equipe são preenchidos só com o que o analista já informou no formulário, e os demais campos ficam entre chaves e impedem a cópia até serem preenchidos no texto. A prévia passa pela revisão normal e não tem "Outra variação". Nada é copiado nem inserido sem ação do analista.
+
+### Ensinar a extensão como a organização escreve
+Na aba **Ensinar**, cole um texto que a organização realmente usa (ou, na prévia de "Gerar texto", use Mais ações > "Ensinar este texto à extensão" depois de ajustá-la). Escolha o tipo e o destinatário e clique em **Preparar modelo**: a extensão troca o nome da saudação, o número do chamado, datas, prazos e o nome da equipe de destino por campos e mostra cada troca ("Carlos Silva virou {nome}"). Confira, edite, dê um título e clique em **Salvar modelo**. Nada é guardado antes disso, e a triagem recusa texto com e-mail, telefone, documento, credencial, link, prazo concreto ou solução afirmada, dizendo o motivo. A extensão só reconhece o nome na saudação: confira se não sobrou nome de pessoa no resto do texto.
+
+Depois de ensinar, em "Gerar texto" o campo "Buscar um modelo pronto" mostra, sozinho, até 3 modelos parecidos com o que você descreveu no formulário (os ensinados aparecem como "ensinado por você"). Escolher leva o texto para a prévia editável, com nome, prazo e equipe vindos do formulário; nada é copiado sem a sua ação. Para a equipe inteira usar, **Exportar modelos ensinados** gera um arquivo no formato da biblioteca: a TI revisa, assina (`sign-library`) e distribui.
+
+**Ensinar o estilo.** Na mesma aba, cole de 3 a 20 textos reais separados por uma linha com `---` e clique em **Analisar estilo**. A extensão mostra a saudação, o fecho e a assinatura que se repetem em pelo menos metade dos textos ("aparece em 3 de 4 textos"); você marca o que quer usar, edita se precisar e salva. A partir daí as prévias saem com a sua saudação (com o nome informado, quando houver), o seu fecho e a sua assinatura. Só essas três linhas são guardadas, nunca os textos colados. Se a organização exige perfil assinado, o estilo pessoal fica desligado.
+
+### Aprendizado da equipe (local, contínuo)
+Na aba **Ensinar**, seção "Aprendizado da equipe":
+
+1. **Acumular.** Cole de 1 a 20 textos reais da equipe, separados por uma linha com `---`, escolha o tipo e clique em **Acumular textos**. A extensão guarda só aberturas, pedidos, fechos e rótulos que se repetem, já com nome, chamado, data, prazo e equipe trocados por campos, e as contagens. Texto com dado sensível é recusado inteiro, com o motivo. "Ver o que foi guardado" lista tudo e deixa esquecer cada trecho.
+2. **Treinar.** **Treinar agora** consolida o acúmulo em propostas, cada uma com a evidência ("aparece em 4 de 5 textos"): abertura e fecho por tipo (exigem 3 textos do tipo, repetição em pelo menos 2 e em metade deles) e rótulos de seção (3 usos e um vencedor claro). Você marca o que quer e clica em **Aplicar selecionados**; as redações padrão seguem como "outra variação". Rótulos começam desmarcados porque trocam o estilo natural pelo formato com rótulos. O treino é determinístico e leve: roda na hora, sem processo em segundo plano; a tela avisa quando há textos novos desde o último treino.
+3. **Montar com o jeito da equipe.** Em "Gerar texto", quando há trechos do tipo, aparece **Montar com o jeito da equipe**: escolhe a abertura, o pedido e o fecho ensinados mais parecidos com o que você descreveu, junta com a saudação e a assinatura do perfil e leva à prévia editável, dizendo de onde veio cada parte. **Outra combinação** passa para o próximo conjunto. Nada é copiado sem a sua ação, e campo pendente entre chaves impede a cópia.
+4. **Exportar e importar, cifrados.** Defina uma senha (pelo menos 12 caracteres, digitada duas vezes) e clique em **Exportar aprendizado cifrado**: sai um JSON com o conteúdo cifrado (AES-256-GCM, chave por PBKDF2) e a versão exata da extensão. Quem recebe escolhe o arquivo: se a versão da extensão for outra, a importação é interrompida na hora com um aviso que cita as duas versões. Com a mesma versão, informe a senha, veja o resumo e clique em **Assimilar**; as contagens são somadas e o que você já aprovou não é sobrescrito. Mande a senha por outro canal que não o do arquivo.
+
+Tudo isso roda no navegador, sem rede e sem telemetria. Com perfil assinado exigido pela organização, o estilo treinado fica guardado mas não é aplicado.
+
+
+
 
 ### Camada da equipe (opcional)
 Além do perfil da organização, cada analista pode importar uma camada da equipe em Configurações. A mesclagem é restritiva: a camada só endurece regras, nunca afrouxa. Formato:

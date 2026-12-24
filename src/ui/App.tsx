@@ -2,11 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { emptyContent, initialForm, TEXT_FORM_FIELDS, toGenerationInput } from '../application/form';
 import type { FormState, TextFormField } from '../application/form';
 import { DEFAULT_PREFERENCES } from '../application/preferences';
-import { acceptedEvents, draftBias, emptyStats, preferredIndexes, rejectedEvents, StyleLearner } from '../application/style-learning';
-import type { LearnedStats } from '../application/style-learning';
-import {
-  effectiveUsageMode, exportCounters, generationKeys, timeBucket, UsageRecorder,
-} from '../application/usage-counters';
+import { acceptedEvents, draftBias, frequentTypes, preferredIndexes, rankNextSteps, rejectedEvents } from '../application/style-learning';
+import { MAX_NEXT_STEPS } from '../config/dialogue';
+import { nextStepCandidates } from '../domain/dialogue';
+import { generationKeys, timeBucket } from '../application/usage-counters';
 import type { UsagePolicy } from '../application/usage-counters';
 import type { Preferences } from '../application/preferences';
 import { hasReviewContent, initialReviewForm, reviewInputProblem, toReviewContext } from '../application/review-form';
@@ -19,7 +18,7 @@ import {
 import { DEFAULT_PROFILE } from '../config/language-profile';
 import { exportProfileJson } from '../config/profile-schema';
 import { importProfileText } from '../application/profile-signing';
-import { applyOverlay, parseOverlayJson } from '../config/profile-overlay';
+import { parseOverlayJson } from '../config/profile-overlay';
 import type { ProfileOverlay } from '../config/profile-overlay';
 import { reviewText } from '../domain/review';
 import type { ReviewResult } from '../domain/review';
@@ -31,13 +30,37 @@ import type {
 } from '../domain/types';
 import { copyText } from '../infrastructure/clipboard';
 import { AppStorage } from '../infrastructure/storage';
+import { exportLibraryJson, importLibraryText } from '../application/library-import';
+import { downloadJson } from './download';
+import { extensionVersion } from '../infrastructure/extension';
 import { loadAiPolicy, loadSigningKeys, loadUsagePolicy } from '../infrastructure/policy';
+import { useStyleLearning } from './hooks/useStyleLearning';
+import { useUsageCounters } from './hooks/useUsageCounters';
+import { fillModel, pendingFields } from '../domain/library-search';
+import type { LibraryModel, ModelLibrary } from '../config/library-schema';
+import { ModelPicker } from './components/ModelPicker';
+import { blockKey, effectiveProfile, isStyleLocked, loadAnalystContent } from '../application/analyst-content';
+import { LearningService } from '../application/learning-service';
+import type { ImportPreview, ImportReport } from '../application/learning-service';
+import type { BlockRole } from '../config/learning-ledger';
+import type { IngestEntry, IngestReport } from '../domain/style-corpus';
+import type { TrainingProposal } from '../domain/style-train';
+import type { Ledger } from '../config/learning-ledger';
+import type { TrainedStyle } from '../config/trained-style';
+import { composeFromBlocks } from '../domain/style-compose';
+import type { Composition } from '../domain/style-compose';
+import type { AnalystContent, BlockNotInUse, OutOfUseModel } from '../application/analyst-content';
+import type { TaughtStyle } from '../config/taught-style';
+import { TeachMode } from './components/TeachMode';
+import { TeamLearning } from './components/TeamLearning';
+import type { TeachSeed } from './components/TeachMode';
 import { DiffView } from './components/DiffView';
 import { DraftPanel } from './components/DraftPanel';
 import type { DraftFields } from '../domain/draft';
 import { FieldControl } from './components/FieldControl';
 import type { Requirement } from './components/FieldControl';
 import { QualityPanel, WarningsList } from './components/ReviewPanel';
+import { ProofreadMode } from './components/ProofreadMode';
 import { ReviewMode } from './components/ReviewMode';
 import { SensitivePanel } from './components/SensitivePanel';
 import { SettingsPanel } from './components/SettingsPanel';
@@ -75,6 +98,10 @@ function missingFieldLabel(field: ContextField | undefined, type: CommunicationT
   return field ? `Ir para o campo ${fieldLabel(field, type)}` : 'Ir para o campo';
 }
 
+/** Identifica a prévia que veio da biblioteca de modelos (não do motor): não tem "outra variação". */
+const LIBRARY_ENGINE = 'biblioteca-de-modelos';
+const TEAM_ENGINE = 'estilo-da-equipe';
+
 /** Tempo em que "Desfazer" fica disponível após uma limpeza manual. O conteúdo só vive em memória. */
 export const UNDO_CLEAR_MS = 30_000;
 
@@ -85,6 +112,7 @@ interface SavedContent {
   initialText: string;
   review: ReviewFormState;
   reviewResult: ReviewResult | null;
+  proofText: string;
 }
 
 export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigningKeys, loadUsage = loadUsagePolicy, copy = copyText, providerFactory = createProvider, now }: AppProps) {
@@ -92,14 +120,49 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
   const [form, setForm] = useState<FormState>(initialForm);
   const [baseProfile, setProfile] = useState<LanguageProfile>(DEFAULT_PROFILE);
   const [overlay, setOverlay] = useState<ProfileOverlay | null>(null);
-  const profile = useMemo(() => applyOverlay(baseProfile, overlay), [baseProfile, overlay]);
+  const [library, setLibrary] = useState<ModelLibrary | null>(null);
+  const [libraryProblem, setLibraryProblem] = useState<string | null>(null);
+  const [taught, setTaught] = useState<LibraryModel[]>([]);
+  const [taughtOut, setTaughtOut] = useState<OutOfUseModel[]>([]);
+  const [styleOff, setStyleOff] = useState<string | null>(null);
+  const [trained, setTrained] = useState<TrainedStyle | null>(null);
+  const [trainedOut, setTrainedOut] = useState<string[]>([]);
+  const [ledger, setLedger] = useState<Ledger | null>(null);
+  const [blocksNotInUse, setBlocksNotInUse] = useState<BlockNotInUse[]>([]);
+  const [composeVariant, setComposeVariant] = useState(0);
+  const [composeNote, setComposeNote] = useState('');
+  const [teachSeed, setTeachSeed] = useState<TeachSeed | null>(null);
+  const [taughtStyle, setTaughtStyle] = useState<TaughtStyle | null>(null);
+  const [signingKeys, setSigningKeys] = useState<string[]>([]);
+  // Com perfil assinado exigido pela organização, saudação, fecho e assinatura são dela: o estilo pessoal não se aplica.
+  const styleLocked = isStyleLocked(signingKeys);
+  const profile = useMemo(
+    () => effectiveProfile({ base: baseProfile, overlay, style: styleOff ? null : taughtStyle, trained, signingKeys }),
+    [baseProfile, overlay, taughtStyle, styleOff, trained, signingKeys],
+  );
+
+  /** Mostra o que a triagem decidiu estar em uso (e o que saiu de uso, com o motivo). */
+  const applyContent = useCallback((c: AnalystContent): void => {
+    setLibrary(c.library);
+    setLibraryProblem(c.libraryNote);
+    setTaught(c.taught);
+    setTaughtOut(c.taughtOut);
+    setTaughtStyle(c.style);
+    setStyleOff(c.styleOff);
+    setTrained(c.trained);
+    setTrainedOut(c.trainedOut);
+    setLedger(c.ledger);
+    setBlocksNotInUse(c.blocksNotInUse);
+  }, []);
+
+  /** Refaz a triagem do conteúdo guardado com as fontes do perfil informadas (depois de importar perfil ou camada). */
+  const refreshContent = async (base: LanguageProfile, ov: ProfileOverlay | null): Promise<void> => {
+    applyContent(await loadAnalystContent(store, { base, overlay: ov, signingKeys }));
+  };
   const [profileSource, setProfileSource] = useState<'managed' | 'imported' | 'default'>('default');
   const [prefs, setPrefs] = useState<Preferences>(DEFAULT_PREFERENCES);
   const [policy, setPolicy] = useState<AiPolicy>(DISABLED_AI_POLICY);
-  const [signingKeys, setSigningKeys] = useState<string[]>([]);
   const [usagePolicy, setUsagePolicy] = useState<UsagePolicy>('optional');
-  const [usageTotal, setUsageTotal] = useState(0);
-  const [learned, setLearned] = useState<LearnedStats>(emptyStats);
   const [draftKey, setDraftKey] = useState(0);
   const [result, setResult] = useState<GenerationResult | null>(null);
   const [text, setText] = useState('');
@@ -116,7 +179,8 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
   const [busy, setBusy] = useState(false);
   const [undo, setUndo] = useState<{ field: TextFormField; previous: string; label: string } | null>(null);
   const [activity, setActivity] = useState(0);
-  const [mode, setMode] = useState<'generate' | 'review'>('generate');
+  const [mode, setMode] = useState<'generate' | 'review' | 'proofread' | 'teach'>('generate');
+  const [proofText, setProofText] = useState('');
   const [reviewForm, setReviewForm] = useState<ReviewFormState>(initialReviewForm);
   const [reviewResult, setReviewResult] = useState<ReviewResult | null>(null);
   const [reviewProblem, setReviewProblem] = useState<string | null>(null);
@@ -125,28 +189,15 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
   const previewRef = useRef<HTMLTextAreaElement>(null);
   const confirmRef = useRef<HTMLElement>(null);
   const clearButtonRef = useRef<HTMLButtonElement>(null);
+  const typeRef = useRef<HTMLSelectElement>(null);
+  // Tipo do último texto copiado: base do atalho de próximo passo.
+  const [copiedType, setCopiedType] = useState<CommunicationType | null>(null);
+  const runSeq = useRef(0);
   const generatedAt = useRef(0);
-  const recorder = useMemo(
-    () => new UsageRecorder({ load: () => store.loadCounters(), save: (c) => store.saveCounters(c) }),
-    [store],
-  );
-  const usage = effectiveUsageMode(usagePolicy, prefs.usageCounters);
-  useEffect(() => recorder.setEnabled(usage.enabled), [recorder, usage.enabled]);
-  // Aprendizado de redação: opt-in do analista, desligado por política quando a organização proíbe contadores locais.
-  const learning = { enabled: prefs.learnStyle && usagePolicy !== 'off', locked: usagePolicy === 'off' };
-  const learner = useMemo(
-    () => new StyleLearner({ load: () => store.loadLearning(), save: (s) => store.saveLearning(s) }),
-    [store],
-  );
-  useEffect(() => learner.setEnabled(learning.enabled), [learner, learning.enabled]);
-  const shownChoices = useRef<GenerationResult['choices']>(undefined);
-  const acceptedAt = useRef(0);
-  const remember = useCallback(
-    (events: Parameters<StyleLearner['record']>[0]): void => {
-      void learner.record(events).then(() => learner.snapshot()).then(setLearned);
-    },
-    [learner],
-  );
+  const usageCounters = useUsageCounters(store, usagePolicy, prefs.usageCounters);
+  const { recorder, mode: usage } = usageCounters;
+  const learning = useStyleLearning(store, prefs.learnStyle, usagePolicy);
+  const { setStats: setLearnedStats } = learning;
 
   useEffect(() => {
     let alive = true;
@@ -155,6 +206,7 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
       const [p, loaded, pol, ov, usagePol] = await Promise.all([
         store.loadPreferences(), store.loadProfile(keys), loadPolicy(), store.loadOverlay(), loadUsage(),
       ]);
+      const content = await loadAnalystContent(store, { base: loaded.profile, overlay: ov, signingKeys: keys });
       if (!alive) return;
       setPrefs(p);
       setProfile(loaded.profile);
@@ -162,14 +214,15 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
       setPolicy(pol);
       setSigningKeys(keys);
       setOverlay(ov);
+      applyContent(content);
       setUsagePolicy(usagePol);
-      setLearned(await store.loadLearning());
+      setLearnedStats(await store.loadLearning());
       setForm((f) => ({ ...f, techLevel: p.techLevel, formality: p.formality, length: p.length, textStyle: p.textStyle }));
     })();
     return () => {
       alive = false;
     };
-  }, [store, loadPolicy, loadKeys, loadUsage]);
+  }, [store, loadPolicy, loadKeys, loadUsage, setLearnedStats, applyContent]);
 
   // Ao abrir a confirmação, o foco vai para ela; ao fechar, volta ao botão que a abriu.
   useEffect(() => {
@@ -205,6 +258,7 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
   }, []);
 
   const clearContent = useCallback(() => {
+    setProofText('');
     setDraftKey((k) => k + 1);
     setForm((f) => ({ ...f, ...emptyContent(), variant: 0 }));
     setResult(null);
@@ -241,22 +295,26 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
    * Em ambos os casos o conteúdo anterior fica em memória por 30 segundos para "Desfazer limpeza".
    */
   const manualClear = useCallback(
-    (scope: 'all' | 'review' = 'all') => {
+    (scope: 'all' | 'review' | 'proofread' = 'all') => {
       const reviewHasContent = hasReviewContent(reviewForm) || Boolean(reviewResult);
+      const proofHasContent = Boolean(proofText.trim());
       const hasContent =
-        scope === 'review' ? reviewHasContent : reviewHasContent || Boolean(result) || TEXT_FORM_FIELDS.some((f) => form[f].trim());
+        scope === 'review' ? reviewHasContent
+          : scope === 'proofread' ? proofHasContent
+            : reviewHasContent || proofHasContent || Boolean(result) || TEXT_FORM_FIELDS.some((f) => form[f].trim());
       if (!hasContent) {
         if (scope === 'all') clearContent();
         setLive('Não há conteúdo para limpar.');
         return;
       }
-      const saved: SavedContent = { form, result, text, initialText, review: reviewForm, reviewResult };
+      const saved: SavedContent = { form, result, text, initialText, review: reviewForm, reviewResult, proofText };
       if (scope === 'review') clearReview();
+      else if (scope === 'proofread') setProofText('');
       else clearContent();
       setRestorable(saved);
       setLive('Conteúdo limpo. É possível desfazer por 30 segundos.');
     },
-    [form, result, text, initialText, reviewForm, reviewResult, clearContent, clearReview, setLive],
+    [form, result, text, initialText, reviewForm, reviewResult, proofText, clearContent, clearReview, setLive],
   );
 
   const onRestore = (): void => {
@@ -267,6 +325,7 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
     setInitialText(restorable.initialText);
     setReviewForm(restorable.review);
     setReviewResult(restorable.reviewResult);
+    setProofText(restorable.proofText);
     setSnapshot(null);
     setRestorable(null);
     setActivity((n) => n + 1);
@@ -328,6 +387,157 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
     touch();
   };
 
+  const disabledTypes = useMemo(
+    () => new Set<CommunicationType>(profile.closureRules.noResponseEnabled ? [] : ['closure_no_response']),
+    [profile.closureRules.noResponseEnabled],
+  );
+  const nextSteps = copiedType
+    ? (learning.enabled ? rankNextSteps(learning.stats, copiedType, nextStepCandidates(copiedType, disabledTypes)) : nextStepCandidates(copiedType, disabledTypes)).slice(0, MAX_NEXT_STEPS)
+    : [];
+  const frequent = learning.enabled ? frequentTypes(learning.stats, form.type).filter((t) => !disabledTypes.has(t)) : [];
+
+  /** Atalho: troca o tipo mantendo os campos preenchidos, e leva o foco ao seletor de tipo. */
+  const switchType = (type: CommunicationType, message: string): void => {
+    setType(type);
+    setCopied('none');
+    setCopiedType(null);
+    typeRef.current?.focus();
+    setLive(message);
+  };
+
+  const onNextStep = (to: CommunicationType): void => {
+    if (copiedType) learning.rememberStep(copiedType, to);
+    void recorder.record('next_step.used');
+    switchType(to, `Tipo alterado para ${profile.categoryNames[to]}. Os campos foram mantidos: revise e gere a prévia.`);
+  };
+
+  const onFrequentType = (to: CommunicationType): void => {
+    void recorder.record('shortcut.type');
+    switchType(to, `Tipo alterado para ${profile.categoryNames[to]}.`);
+  };
+
+  /**
+   * Leva o texto do modelo escolhido para a prévia editável. Só preenche os campos com o que o analista já informou
+   * no formulário (nome, prazo, equipe); os demais ficam entre chaves e impedem a cópia até serem preenchidos.
+   */
+  const presentText = (model: LibraryModel, engine: string, counter: 'library.used' | 'compose.used'): void => {
+    // Uma geração em andamento não pode mais sobrescrever o modelo escolhido.
+    runSeq.current += 1;
+    const body = fillModel(model.text, { nome: form.requesterName, prazo: form.explicitDeadline, equipe: form.destinationTeam });
+    // A revisão usa o tipo do próprio modelo quando ele veio de outro tipo ("Buscar em todos os tipos").
+    const modelType = model.types.includes(form.type) ? form.type : model.types[0];
+    const review = reviewText(body, { ...reviewCtx, type: modelType }, profile);
+    // Campos pendentes são avisados ao vivo (abaixo da prévia), então não entram nos alertas fixos da geração.
+    review.warnings = review.warnings.filter((w) => w.code !== 'unfilled_field');
+    learning.setShown(undefined);
+    setResult({
+      text: body, warnings: review.warnings, missingInformation: [], missingFields: [], quality: review.quality,
+      blocked: false, sensitiveFindings: [], meta: { engine, profileVersion: profile.profileVersion, templatesVersion: 'n/a' },
+    });
+    setText(body);
+    setInitialText(body);
+    setSnapshot(null);
+    setShowDiff(false);
+    setCopied('none');
+    setBusy(false);
+    generatedAt.current = Date.now();
+    void recorder.record(counter);
+    const missing = pendingFields(body);
+    setLive(
+      missing.length > 0
+        ? `Modelo "${model.title}" na prévia. Preencha os campos ${missing.map((m) => `{${m}}`).join(', ')} antes de copiar.`
+        : `Modelo "${model.title}" na prévia. Revise e edite antes de copiar.`,
+    );
+    touch();
+    window.setTimeout(() => previewRef.current?.focus(), 0);
+  };
+
+  const onPickModel = (model: LibraryModel): void => presentText(model, LIBRARY_ENGINE, 'library.used');
+
+  const contextQuery = useMemo(
+    () => [form.summary, form.pendingItem, form.questions, form.freeIntent, form.escalationReason].join(' ').replace(/\s+/g, ' ').trim(),
+    [form.summary, form.pendingItem, form.questions, form.freeIntent, form.escalationReason],
+  );
+
+  // O que o analista digitou e deve aparecer como está no texto montado.
+  const typedLines = useMemo(
+    () => [form.questions, form.pendingItem, form.expectedAction].flatMap((v) => (v ?? '').split('\n')).map((l) => l.trim()).filter(Boolean),
+    [form.questions, form.pendingItem, form.expectedAction],
+  );
+
+  const learningService = useMemo(
+    () => new LearningService(store, () => ({ profile, version: extensionVersion(), now: now?.() ?? new Date() })),
+    [store, profile, now],
+  );
+  // A triagem única decide o que está fora de uso (regras em vigor, fato de chamado, pouca repetição); aqui só se consulta.
+  const blocksOut = useMemo(() => new Set(blocksNotInUse.map((b) => blockKey(b.type, b.role, b.text))), [blocksNotInUse]);
+
+  /** Combinação de trechos ensinados do tipo mais parecidos com o que foi descrito. Só monta; o analista edita e copia. */
+  const compose = (variant: number): Composition | null =>
+    ledger
+      ? composeFromBlocks({
+          ledger, type: form.type, recipient: form.recipient, formality: form.formality, profile, query: contextQuery,
+          values: { nome: form.requesterName, prazo: form.explicitDeadline, equipe: form.destinationTeam },
+          typed: typedLines,
+          usable: (b) => !blocksOut.has(blockKey(form.type, b.role, b.text)), variant,
+        })
+      : null;
+  const composeAvailable = compose(0);
+
+  const onCompose = (variant: number): void => {
+    const c = compose(variant);
+    if (!c) return;
+    setComposeVariant(variant);
+    const names = { opening: 'Abertura', informed: 'Informado', request: 'Pedido', closing: 'Fecho', greeting: 'Saudação', signature: 'Assinatura' } as const;
+    const origins = { ensinado: (n?: number) => `ensinado, visto em ${n} texto(s)`, perfil: () => 'do perfil', formulario: () => 'o que você digitou' };
+    setComposeNote(c.parts.map((p) => `${names[p.role]}: ${origins[p.origin](p.count)}`).join('. ') + '.');
+    presentText(
+      { id: 'montagem', title: 'Montado com o jeito da equipe', types: [form.type], recipients: [], text: c.text, keywords: [], reviewedAt: '' },
+      TEAM_ENGINE, 'compose.used',
+    );
+  };
+
+  const teamIngest = async (entries: IngestEntry[]): Promise<IngestReport> => {
+    const report = await learningService.ingest(entries);
+    if (report.accepted > 0) void recorder.record('learn.ingested');
+    await refreshContent(baseProfile, overlay);
+    return report;
+  };
+  const teamTrain = async (): Promise<TrainingProposal> => {
+    const proposal = await learningService.train();
+    void recorder.record('learn.trained');
+    await refreshContent(baseProfile, overlay);
+    return proposal;
+  };
+  const teamApprove = async (proposal: TrainingProposal, ids: string[]): Promise<void> => {
+    await learningService.approve(proposal, ids);
+    await refreshContent(baseProfile, overlay);
+    touch();
+  };
+  const teamClearTrained = async (): Promise<void> => {
+    await store.saveTrained(null);
+    await refreshContent(baseProfile, overlay);
+  };
+  const teamForget = async (type: CommunicationType, role: BlockRole | 'label', text: string): Promise<void> => {
+    await learningService.forget(type, role, text);
+    await refreshContent(baseProfile, overlay);
+  };
+  const teamReset = async (): Promise<void> => {
+    await learningService.reset();
+    await refreshContent(baseProfile, overlay);
+  };
+  const teamExport = async (password: string): Promise<void> => {
+    const { filename, text } = await learningService.exportFile(password);
+    downloadJson(filename, text);
+    void recorder.record('learn.exported');
+  };
+  const teamAssimilate = async (preview: ImportPreview): Promise<ImportReport> => {
+    const report = await learningService.assimilate(preview);
+    void recorder.record('learn.imported');
+    await refreshContent(baseProfile, overlay);
+    return report;
+  };
+
   const setType = (type: CommunicationType): void => {
     setForm((f) => ({ ...f, type, variant: 0 }));
     setResult(null);
@@ -351,15 +561,16 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
   const run = async (next: FormState, isVariant = false): Promise<void> => {
     setBusy(true);
     setCopied('none');
+    const seq = (runSeq.current += 1);
     const provider = providerFactory(policy);
     const input = toGenerationInput(next);
-    if (learning.enabled) input.settings.learned = preferredIndexes(learned, next.type, next.formality);
+    if (learning.enabled) input.settings.learned = preferredIndexes(learning.stats, next.type, next.formality);
     const outcome = await generateWithFallback(provider, { input, profile, now: now?.() });
+    if (seq !== runSeq.current) return;
     const r = outcome.result;
-    if (isVariant && shownChoices.current && r.choices) {
-      remember(rejectedEvents(shownChoices.current, r.choices, next.type, next.formality));
-    }
-    shownChoices.current = r.choices;
+    const before = learning.previousShown();
+    if (isVariant && before && r.choices) learning.remember(rejectedEvents(before, r.choices, next.type, next.formality));
+    learning.setShown(r.choices);
     setResult(outcome.notice ? { ...r, warnings: [...r.warnings, outcome.notice] } : r);
     setText(r.text);
     setInitialText(r.text);
@@ -368,7 +579,9 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
     setBusy(false);
     generatedAt.current = Date.now();
     void recorder.record(
-      isVariant ? ['variant'] : generationKeys(next.type, r.blocked ? r.blockReason : undefined, r.warnings.map((w) => w.code)),
+      isVariant
+        ? ['variant']
+        : [...generationKeys(next.type, r.blocked ? r.blockReason : undefined, r.warnings.map((w) => w.code)), ...(r.blocked ? [] : [`recipient.${next.recipient}`])],
     );
     if (r.blocked) setLive('Geração bloqueada. O motivo está na seção de prévia e revisão.');
     else setLive(`Prévia gerada com ${r.warnings.length} alerta(s). Revise antes de copiar.`);
@@ -392,12 +605,21 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
   };
 
   const onCopy = async (): Promise<void> => {
+    if (pendingFields(text).length > 0) {
+      setLive('Há campos entre chaves sem preencher. Preencha no texto antes de copiar.');
+      return;
+    }
     const ok = await copy(text);
     setCopied(ok ? 'ok' : 'fail');
     if (ok) void recorder.record(['copy', `time_to_copy.${timeBucket(Date.now() - generatedAt.current)}`]);
-    if (ok && result?.choices && acceptedAt.current !== generatedAt.current) {
-      acceptedAt.current = generatedAt.current;
-      remember(acceptedEvents(result.choices, form.type, form.formality));
+    if (ok) {
+      learning.rememberUse(generatedAt.current, form.type);
+      setCopiedType(form.type);
+      if (nextStepCandidates(form.type, disabledTypes).length) void recorder.record('next_step.shown');
+    }
+    if (ok && result?.choices) {
+      const choices = result.choices;
+      learning.acceptOnce(generatedAt.current, () => acceptedEvents(choices, form.type, form.formality));
     }
     setLive(ok ? 'Texto copiado.' : 'Não foi possível copiar. Selecione o texto e copie manualmente.');
   };
@@ -440,6 +662,11 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
     touch();
   };
 
+  const onProofCopy = async (value: string): Promise<void> => {
+    const ok = await copy(value);
+    setLive(ok ? 'Texto copiado.' : 'Não foi possível copiar. Selecione o texto e copie manualmente.');
+  };
+
   const doClearAll = async (): Promise<void> => {
     if (alsoClearStored) {
       // Apagar os dados armazenados também descarta a cópia em memória: nada pode ser restaurado depois.
@@ -452,6 +679,15 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
       setProfile(DEFAULT_PROFILE);
       setProfileSource('default');
       setOverlay(null);
+      setLibrary(null);
+      setLibraryProblem(null);
+      setTaught([]);
+      setTaughtOut([]);
+      setTaughtStyle(null);
+      setStyleOff(null);
+      setTrained(null);
+      setTrainedOut([]);
+      setLedger(null);
     }
     setConfirmClear(false);
     setAlsoClearStored(false);
@@ -470,6 +706,7 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
     await store.saveProfile(parsed.profile, parsed.signature);
     setProfile(parsed.profile);
     setProfileSource('imported');
+    await refreshContent(parsed.profile, overlay);
     return [];
   };
 
@@ -488,28 +725,91 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
     if (!parsed.ok) return parsed.errors;
     await store.saveOverlay(parsed.overlay);
     setOverlay(parsed.overlay);
+    await refreshContent(baseProfile, parsed.overlay);
     return [];
   };
+
+  /** Importa a biblioteca de modelos: valida, examina cada modelo com as regras do perfil em vigor e só então guarda. */
+  const onImportLibrary = async (json: string): Promise<{ errors: string[]; notices: string[] }> => {
+    const parsed = await importLibraryText(json, signingKeys, profile);
+    if (!parsed.ok) return { errors: parsed.errors, notices: [] };
+    await store.saveLibrary(parsed.library, parsed.signature);
+    setLibrary(parsed.library);
+    setLibraryProblem(null);
+    setLive(`Biblioteca de modelos importada: ${parsed.library.models.length} modelos.`);
+    return {
+      errors: [],
+      notices: parsed.notices.slice(0, 20).flatMap((n) => n.reasons.slice(0, 2).map((r) => `Modelo "${n.id}" (${n.title}): ${r}`)),
+    };
+  };
+
+  const onRemoveLibrary = async (): Promise<void> => {
+    await store.removeLibrary();
+    setLibrary(null);
+    setLibraryProblem(null);
+    setLive('Biblioteca de modelos removida.');
+  };
+
+  const onExportLibrary = (): void => {
+    if (library) downloadJson('biblioteca-de-modelos.json', exportLibraryJson(library));
+  };
+
+  const onSaveTaught = async (model: LibraryModel): Promise<void> => {
+    await store.saveTaught([...(await store.loadTaught()), model]);
+    await refreshContent(baseProfile, overlay);
+    void recorder.record('teach.saved');
+    touch();
+  };
+
+  const onRemoveTaught = async (id: string): Promise<void> => {
+    await store.saveTaught((await store.loadTaught()).filter((m) => m.id !== id));
+    await refreshContent(baseProfile, overlay);
+    void recorder.record('teach.removed');
+  };
+
+  const onSaveStyle = async (style: TaughtStyle): Promise<void> => {
+    await store.saveTaughtStyle(style);
+    await refreshContent(baseProfile, overlay);
+    void recorder.record('teach.saved');
+    touch();
+  };
+
+  const onRemoveStyle = async (): Promise<void> => {
+    await store.saveTaughtStyle(null);
+    setTaughtStyle(null);
+    setStyleOff(null);
+    void recorder.record('teach.removed');
+  };
+
+  const onRemoveAllTaught = async (): Promise<void> => {
+    await store.saveTaught([]);
+    setTaught([]);
+    setTaughtOut([]);
+  };
+
+  /** Exporta os modelos ensinados no formato da biblioteca da instituição: a TI revisa, assina e distribui. */
+  const onExportTaught = (): void => {
+    const day = (now?.() ?? new Date()).toISOString().slice(0, 10);
+    downloadJson(
+      'modelos-ensinados.json',
+      exportLibraryJson({ schemaVersion: 1, libraryName: 'Modelos ensinados', libraryVersion: day.replace(/-/g, '.'), models: taught }),
+    );
+  };
+
+  /** Biblioteca da instituição e modelos ensinados juntos, para a busca. O da instituição vence em caso de id repetido. */
+  const searchLibrary = useMemo((): ModelLibrary | null => {
+    const base = library?.models ?? [];
+    const extra = taught.filter((m) => !base.some((b) => b.id === m.id));
+    const models = [...base, ...extra];
+    if (models.length === 0) return null;
+    return { schemaVersion: 1, libraryName: library?.libraryName ?? 'Modelos ensinados', libraryVersion: library?.libraryVersion ?? 'local', models };
+  }, [library, taught]);
 
   const onRemoveOverlay = async (): Promise<void> => {
     await store.removeOverlay();
     setOverlay(null);
+    await refreshContent(baseProfile, null);
     setLive('Camada da equipe removida.');
-  };
-
-  const refreshUsageTotal = useCallback(async (): Promise<void> => {
-    const snap = await recorder.snapshot();
-    setUsageTotal(Object.values(snap.counts).reduce((a, b) => a + b, 0));
-  }, [recorder]);
-
-  const onExportUsage = async (): Promise<void> => {
-    const blob = new Blob([exportCounters(await recorder.snapshot())], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'contadores-de-uso.json';
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const applyDraft = (fields: DraftFields): void => {
@@ -533,27 +833,21 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
   };
 
   const onResetLearning = async (): Promise<void> => {
-    await learner.snapshot();
-    await store.resetLearning();
-    setLearned(emptyStats());
+    await learning.reset();
     setLive('Preferências de redação zeradas.');
   };
 
   const onResetUsage = async (): Promise<void> => {
-    await recorder.snapshot();
-    await store.resetCounters();
-    setUsageTotal(0);
+    await usageCounters.reset();
     setLive('Contadores de uso zerados.');
   };
 
   const onResetProfile = async (): Promise<void> => {
-    const keepOverlay = overlay;
-    await store.clearAll();
-    if (keepOverlay) await store.saveOverlay(keepOverlay);
+    await store.resetProfile();
     const loaded = await store.loadProfile(signingKeys);
     setProfile(loaded.profile);
     setProfileSource(loaded.source);
-    await store.savePreferences(prefs);
+    await refreshContent(loaded.profile, overlay);
   };
 
   const focusField = (field?: ContextField): void => {
@@ -563,7 +857,9 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
   const noResponseOff = form.type === 'closure_no_response' && !profile.closureRules.noResponseEnabled;
   const shownWarnings = snapshot?.warnings ?? result?.warnings ?? [];
   const shownQuality = snapshot?.quality ?? result?.quality;
-  const copyBlocked = !text || Boolean(liveReview?.blocked);
+  const pending = useMemo(() => pendingFields(text), [text]);
+  const fromLibrary = result?.meta.engine === LIBRARY_ENGINE || result?.meta.engine === TEAM_ENGINE;
+  const copyBlocked = !text || Boolean(liveReview?.blocked) || pending.length > 0;
   const over = text.length > profile.maxLength;
 
   const renderField = (name: ContextField) => {
@@ -609,7 +905,7 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
       <header className="app-header">
         <h1>Assistente de Textos do Service Desk</h1>
         <div className="row">
-          <button type="button" onClick={() => { if (!showSettings) void refreshUsageTotal(); setShowSettings((s) => !s); }} aria-expanded={showSettings}>
+          <button type="button" onClick={() => { if (!showSettings) void usageCounters.refreshTotal(); setShowSettings((s) => !s); }} aria-expanded={showSettings}>
             Configurações
           </button>
           <button type="button" className="danger" ref={clearButtonRef} onClick={() => setConfirmClear(true)}>
@@ -624,7 +920,7 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
 
       <main>
         <p className="subtle">
-          Auxilia a redação. Você revisa e copia o texto; nada é enviado, salvo ou aplicado ao chamado. Não cole senhas,
+          Auxilia a redação. Você revisa e copia o texto; nada é enviado nem aplicado ao chamado, e só é salvo o que você ensinar à extensão. Não cole senhas,
           tokens ou dados pessoais desnecessários.
         </p>
 
@@ -634,6 +930,12 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
           </button>
           <button type="button" className={mode === 'review' ? 'primary' : undefined} aria-pressed={mode === 'review'} onClick={() => setMode('review')}>
             Revisar texto pronto
+          </button>
+          <button type="button" className={mode === 'proofread' ? 'primary' : undefined} aria-pressed={mode === 'proofread'} onClick={() => setMode('proofread')}>
+            Corrigir texto
+          </button>
+          <button type="button" className={mode === 'teach' ? 'primary' : undefined} aria-pressed={mode === 'teach'} onClick={() => setMode('teach')}>
+            Ensinar
           </button>
         </div>
 
@@ -688,15 +990,71 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
             overlay={overlay}
             onImportOverlay={onImportOverlay}
             onRemoveOverlay={() => void onRemoveOverlay()}
-            usage={{ ...usage, policy: usagePolicy, total: usageTotal }}
-            learn={{ ...learning, total: Object.values(learned.counts).reduce((a, b) => a + b, 0) }}
+            library={library}
+            libraryProblem={libraryProblem}
+            onImportLibrary={onImportLibrary}
+            onRemoveLibrary={() => void onRemoveLibrary()}
+            onExportLibrary={onExportLibrary}
+            usage={{ ...usage, policy: usagePolicy, total: usageCounters.total }}
+            learn={{ enabled: learning.enabled, locked: learning.locked, total: learning.total }}
+            version={extensionVersion()}
             onResetLearning={() => void onResetLearning()}
-            onExportUsage={() => void onExportUsage()}
+            onExportLearning={() => void learning.exportFile()}
+            onExportUsage={() => void usageCounters.exportFile()}
             onResetUsage={() => void onResetUsage()}
           />
         )}
 
-        {mode === 'review' ? (
+        {mode === 'teach' ? (
+          <>
+          <TeachMode
+            key={teachSeed?.id ?? 0}
+            profile={profile}
+            models={taught}
+            outOfUse={taughtOut}
+            seed={teachSeed}
+            now={() => now?.() ?? new Date()}
+            onSave={onSaveTaught}
+            onRemove={onRemoveTaught}
+            onRemoveAll={onRemoveAllTaught}
+            style={taughtStyle}
+            styleOff={styleOff}
+            styleLocked={styleLocked}
+            onSaveStyle={onSaveStyle}
+            onRemoveStyle={onRemoveStyle}
+            onExport={onExportTaught}
+            onAnnounce={setLive}
+          />
+          <TeamLearning
+            profile={profile}
+            ledger={ledger}
+            trained={trained}
+            trainedOut={trainedOut}
+            blocksNotInUse={blocksNotInUse}
+            styleLocked={styleLocked}
+            onIngest={teamIngest}
+            onTrain={teamTrain}
+            onApprove={teamApprove}
+            onClearTrained={teamClearTrained}
+            onForget={teamForget}
+            onResetAll={teamReset}
+            onExport={teamExport}
+            onInspect={(t) => void learningService.inspect(t)}
+            onPreview={(t, p) => learningService.previewImport(t, p)}
+            onAssimilate={teamAssimilate}
+            onAnnounce={setLive}
+          />
+          </>
+        ) : mode === 'proofread' ? (
+          <ProofreadMode
+            text={proofText}
+            onChange={(v) => { setProofText(v); touch(); }}
+            onClear={() => manualClear('proofread')}
+            onCopy={onProofCopy}
+            onAnnounce={setLive}
+            onEvent={(keys) => void recorder.record(keys)}
+          />
+        ) : mode === 'review' ? (
           <ReviewMode
             form={reviewForm}
             onChange={onReviewChange}
@@ -712,7 +1070,7 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
           <h2>1. Tipo de comunicação</h2>
           <div className="field">
             <label htmlFor="type">Tipo de comunicação</label>
-            <select id="type" value={form.type} onChange={(e) => setType(e.target.value as CommunicationType)}>
+            <select id="type" ref={typeRef} value={form.type} onChange={(e) => setType(e.target.value as CommunicationType)}>
               {COMMUNICATION_TYPES.map((t) => (
                 <option key={t} value={t}>
                   {profile.categoryNames[t]}
@@ -721,6 +1079,14 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
               ))}
             </select>
           </div>
+          {frequent.length > 0 && (
+            <div className="row" role="group" aria-label="Tipos que você mais usa">
+              <span className="subtle">Mais usados:</span>
+              {frequent.map((t) => (
+                <button key={t} type="button" onClick={() => onFrequentType(t)}>{profile.categoryNames[t]}</button>
+              ))}
+            </div>
+          )}
           {noResponseOff && (
             <p className="panel info" role="note">
               Este tipo está desativado pela organização. Um administrador pode habilitá-lo no perfil de linguagem
@@ -734,15 +1100,39 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
             </select>
           </div>
 
+          {searchLibrary && (
+            <ModelPicker
+              library={searchLibrary}
+              contextQuery={contextQuery}
+              type={form.type}
+              typeName={profile.categoryNames[form.type]}
+              recipient={form.recipient}
+              onPick={onPickModel}
+              onEvent={(key) => void recorder.record(key)}
+              onAnnounce={setLive}
+            />
+          )}
+          {composeAvailable && (
+            <div className="stack">
+              <div className="row">
+                <button type="button" onClick={() => onCompose(0)}>Montar com o jeito da equipe</button>
+                {composeAvailable.options > 1 && (
+                  <button type="button" onClick={() => onCompose(composeVariant + 1)}>Outra combinação</button>
+                )}
+              </div>
+              {composeNote && <p className="subtle">{composeNote}</p>}
+            </div>
+          )}
           <h2>2. Contexto</h2>
           <DraftPanel
             key={draftKey}
             available={new Set<ContextField>([...fields.main, ...fields.advanced])}
             internalDomains={profile.internalDomains}
-            bias={learning.enabled ? draftBias(learned) : {}}
+            bias={learning.enabled ? draftBias(learning.stats) : {}}
             onApply={applyDraft}
             onEvent={(e) => void recorder.record(e)}
-            onFixes={(fixes) => { void learner.recordFixes(fixes).then(() => learner.snapshot()).then(setLearned); }}
+            onAnnounce={setLive}
+            onFixes={learning.rememberFixes}
           />
           {fields.main.map(renderField)}
           <details>
@@ -832,6 +1222,7 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
                   rows={14}
                   value={text}
                   autoComplete="off"
+                  spellCheck
                   aria-describedby="preview-counter"
                   onChange={(e) => {
                     setText(e.target.value);
@@ -844,7 +1235,12 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
                   {text.length} / {profile.maxLength} caracteres{over ? ' (acima do limite da organização)' : ''}
                 </span>
               </div>
-              {liveReview?.blocked && (
+              {pending.length > 0 && (
+                <p role="status" className="panel warn">
+                  Faltam campos entre chaves: {pending.map((p) => `{${p}}`).join(', ')}. Preencha no texto da prévia para poder copiar.
+                </p>
+              )}
+              {liveReview?.warnings.some((w) => w.severity === 'block' && w.code !== 'unfilled_field') && (
                 <p role="alert" className="error-text">
                   O texto atual contém algo que impede a cópia (credencial, token ou pedido de acesso). Remova-o para copiar.
                 </p>
@@ -852,13 +1248,19 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
               <div className="row">
                 <button type="button" className="primary" onClick={() => void onCopy()} disabled={copyBlocked}>Copiar texto</button>
                 <button type="button" onClick={onReview}>Revisar novamente</button>
-                <button type="button" onClick={onVariant} disabled={busy}>Outra variação</button>
+                {!fromLibrary && <button type="button" onClick={onVariant} disabled={busy}>Outra variação</button>}
               </div>
               <details className="more">
                 <summary>Mais ações</summary>
                 <div className="row">
                   <button type="button" onClick={() => { setText(initialText); setSnapshot(null); touch(); }}>Restaurar modelo</button>
                   <button type="button" onClick={() => setShowDiff((s) => !s)} aria-pressed={showDiff}>Comparar com o texto inicial</button>
+                  <button
+                    type="button"
+                    onClick={() => { setTeachSeed({ id: Date.now(), text, type: form.type, recipient: form.recipient }); setMode('teach'); setLive('Texto levado para Ensinar. Confira as trocas por campo antes de salvar.'); }}
+                  >
+                    Ensinar este texto à extensão
+                  </button>
                   <button type="button" onClick={() => manualClear('all')}>Limpar formulário e prévia</button>
                 </div>
               </details>
@@ -869,6 +1271,16 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
                     <button type="button" onClick={() => manualClear('all')}>Limpar agora</button>
                     <button type="button" onClick={() => setCopied('none')}>Manter</button>
                   </div>
+                  {nextSteps.length > 0 && (
+                    <div className="stack" role="group" aria-labelledby="next-step-title">
+                      <p id="next-step-title" className="subtle">Próximo passo comum neste atendimento (os campos são mantidos):</p>
+                      <div className="row">
+                        {nextSteps.map((t) => (
+                          <button key={t} type="button" onClick={() => onNextStep(t)}>Preparar: {profile.categoryNames[t]}</button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
               {copied === 'fail' && <p role="alert" className="error-text">Não foi possível copiar automaticamente. Selecione o texto da prévia e copie manualmente.</p>}

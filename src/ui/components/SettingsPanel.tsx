@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { AUTO_CLEAR_OPTIONS } from '../../application/preferences';
 import type { Preferences } from '../../application/preferences';
+import type { ModelLibrary } from '../../config/library-schema';
 import type { ProfileOverlay } from '../../config/profile-overlay';
 import type { UsagePolicy } from '../../application/usage-counters';
 import { FORMALITY_LABELS, LENGTH_LABELS, TECH_LEVEL_LABELS, TEXT_STYLE_LABELS } from '../../config/fields';
@@ -20,9 +21,18 @@ interface Props {
   overlay: ProfileOverlay | null;
   onImportOverlay: (text: string) => Promise<string[]>;
   onRemoveOverlay: () => void;
+  library: ModelLibrary | null;
+  /** Motivo de a biblioteca guardada não estar em uso (assinatura, arquivo inválido ou regras atuais). */
+  libraryProblem?: string | null;
+  onImportLibrary: (text: string) => Promise<{ errors: string[]; notices: string[] }>;
+  onRemoveLibrary: () => void;
+  onExportLibrary: () => void;
   usage: { enabled: boolean; locked: boolean; policy: UsagePolicy; total: number };
   learn: { enabled: boolean; locked: boolean; total: number };
+  /** Versão instalada, para o analista conferir se a atualização foi aplicada. */
+  version: string;
   onResetLearning: () => void;
+  onExportLearning: () => void;
   onExportUsage: () => void;
   onResetUsage: () => void;
 }
@@ -47,12 +57,15 @@ const SOURCE_LABEL = { managed: 'política da organização', imported: 'arquivo
 
 export function SettingsPanel({
   prefs, onPrefs, profile, profileSource, onImport, onExport, onResetProfile, signingRequired, overlay, onImportOverlay, onRemoveOverlay,
-  usage, learn, onResetLearning, onExportUsage, onResetUsage,
+  library, libraryProblem, onImportLibrary, onRemoveLibrary, onExportLibrary, usage, learn, version, onResetLearning, onExportLearning, onExportUsage, onResetUsage,
 }: Props) {
   const [errors, setErrors] = useState<string[]>([]);
   const [done, setDone] = useState(false);
   const [overlayErrors, setOverlayErrors] = useState<string[]>([]);
   const [overlayDone, setOverlayDone] = useState(false);
+  const [libraryErrors, setLibraryErrors] = useState<string[]>([]);
+  const [libraryNotices, setLibraryNotices] = useState<string[]>([]);
+  const [libraryDone, setLibraryDone] = useState(false);
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = e.target.files?.[0];
@@ -63,6 +76,17 @@ export function SettingsPanel({
     const errs = await onImport(text);
     setErrors(errs);
     setDone(errs.length === 0);
+  };
+
+  const onLibraryFile = async (e: ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setLibraryDone(false);
+    const { errors: errs, notices } = await onImportLibrary(await file.text());
+    setLibraryErrors(errs);
+    setLibraryNotices(notices);
+    setLibraryDone(errs.length === 0);
   };
 
   const onOverlayFile = async (e: ChangeEvent<HTMLInputElement>): Promise<void> => {
@@ -121,8 +145,9 @@ export function SettingsPanel({
       <fieldset className="stack">
         <legend className="legend">Contadores de uso (opcional)</legend>
         <p className="subtle">
-          Guardam apenas números por categoria, como quantos textos de cada tipo foram gerados, quantos foram bloqueados
-          e em que faixa de tempo o texto foi copiado. Nunca guardam o que você digita, datas de cada uso ou dados de
+          Guardam apenas números por categoria, como quantos textos de cada tipo e para cada destinatário foram gerados,
+          quantos foram bloqueados, em que faixa de tempo o texto foi copiado, quantas sugestões de correção foram aceitas ou
+          ignoradas por regra e quantas vezes os atalhos foram usados. Nunca guardam o que você digita, datas de cada uso ou dados de
           chamados. Ficam somente neste navegador e só saem se você exportar o arquivo.
         </p>
         {usage.locked ? (
@@ -151,7 +176,7 @@ export function SettingsPanel({
         <legend className="legend">Aprender minhas preferências de redação (opcional)</legend>
         <p className="subtle">
           Quando ligado, a extensão passa a mostrar primeiro as aberturas, fechos e frases de ligação que você mantém e
-          a evitar as que você troca. Também aprende com as correções que você faz ao dividir uma anotação livre. Guarda apenas números (qual das redações prontas foi usada, ou de qual campo para qual um trecho foi movido), nunca o que você
+          a evitar as que você troca. Também aprende com as correções que você faz ao dividir uma anotação livre, com os tipos de texto que você mais copia (atalho "Mais usados") e com o próximo passo que você escolhe depois de copiar. Guarda apenas números (qual das redações prontas foi usada, de qual campo para qual um trecho foi movido, quantas vezes copiou cada tipo e qual passo escolheu depois), nunca o que você
           digita nem o texto gerado. Fica somente neste navegador e você pode zerar a qualquer momento.
         </p>
         {learn.locked ? (
@@ -169,6 +194,7 @@ export function SettingsPanel({
         )}
         <p className="subtle">Observações registradas: {learn.total}</p>
         <div className="row">
+          <button type="button" onClick={onExportLearning} disabled={learn.locked}>Exportar aprendizado</button>
           <button type="button" onClick={onResetLearning}>Zerar aprendizado</button>
         </div>
       </fieldset>
@@ -176,7 +202,7 @@ export function SettingsPanel({
       <fieldset className="stack">
         <legend className="legend">Perfil de linguagem</legend>
         <p>
-          Versão <strong>{profile.profileVersion}</strong>
+          Versão do perfil <strong>{profile.profileVersion}</strong>
           {profile.organizationName && <> da organização <strong>{profile.organizationName}</strong></>}. Origem: {SOURCE_LABEL[profileSource]}.
         </p>
         <p className="subtle">
@@ -239,6 +265,53 @@ export function SettingsPanel({
         )}
         {overlayDone && <p role="status" className="panel ok">Camada da equipe importada e validada.</p>}
       </fieldset>
+      <fieldset className="stack">
+        <legend className="legend">Biblioteca de modelos (opcional)</legend>
+        <p className="subtle">
+          Textos prontos da instituição, escolhidos e revisados por pessoas, para o analista reaproveitar. O arquivo é lido
+          apenas neste navegador. Cada modelo passa pelas mesmas verificações de dado sensível e de revisão do perfil;
+          se algum for recusado, nada é importado. {signingRequired ? 'A organização exige biblioteca assinada.' : ''}
+        </p>
+        {!library && libraryProblem && <p role="alert" className="panel warn">{libraryProblem}</p>}
+        {library ? (
+          <p>
+            Biblioteca <strong>{library.libraryName}</strong>, versão <strong>{library.libraryVersion}</strong>:{' '}
+            {library.models.length} {library.models.length === 1 ? 'modelo' : 'modelos'}.
+          </p>
+        ) : (
+          <p className="subtle">Nenhuma biblioteca importada.</p>
+        )}
+        <div className="row">
+          <div className="field">
+            <label htmlFor="library-file">Importar biblioteca de modelos (JSON)</label>
+            <input id="library-file" type="file" accept="application/json,.json" onChange={(e) => void onLibraryFile(e)} />
+          </div>
+        </div>
+        {library && (
+          <div className="row">
+            <button type="button" onClick={onExportLibrary}>Exportar biblioteca</button>
+            <button type="button" onClick={onRemoveLibrary}>Remover biblioteca</button>
+          </div>
+        )}
+        {libraryErrors.length > 0 && (
+          <div role="alert" className="panel block">
+            <p className="error-text">Importação da biblioteca recusada. Corrija os itens abaixo:</p>
+            <ul>{libraryErrors.map((er, i) => <li key={i}>{er}</li>)}</ul>
+          </div>
+        )}
+        {libraryDone && <p role="status" className="panel ok">Biblioteca importada e validada.</p>}
+        {libraryNotices.length > 0 && (
+          <div role="note" className="panel warn">
+            <p>Avisos para o curador (não impedem o uso):</p>
+            <ul>{libraryNotices.map((n, i) => <li key={i}>{n}</li>)}</ul>
+          </div>
+        )}
+      </fieldset>
+      {version && (
+        <p className="subtle" data-testid="extension-version">
+          Versão da extensão: <strong>{version}</strong>. Ao instalar uma versão nova, ela substitui esta e mantém as suas preferências.
+        </p>
+      )}
     </section>
   );
 }

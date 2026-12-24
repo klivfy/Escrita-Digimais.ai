@@ -6,6 +6,14 @@ import type { LanguageProfile } from '../domain/types';
 import { sanitizeSigningKeys, verifyProfileSignature } from '../application/profile-signing';
 import { validateOverlay } from '../config/profile-overlay';
 import type { ProfileOverlay } from '../config/profile-overlay';
+import { MAX_LIBRARY_MODELS, validateLibrary } from '../config/library-schema';
+import { sanitizeLedger } from '../config/learning-ledger';
+import type { Ledger } from '../config/learning-ledger';
+import { sanitizeTaughtStyle } from '../config/taught-style';
+import { sanitizeTrainedStyle } from '../config/trained-style';
+import type { TrainedStyle } from '../config/trained-style';
+import type { TaughtStyle } from '../config/taught-style';
+import type { LibraryModel, ModelLibrary } from '../config/library-schema';
 import { dayString, emptyCounters, sanitizeCounters } from '../application/usage-counters';
 import type { UsageCounters } from '../application/usage-counters';
 import { emptyStats, sanitizeStats } from '../application/style-learning';
@@ -26,6 +34,12 @@ export const STORAGE_KEYS = {
   overlay: 'profileOverlay',
   usageCounters: 'usageCounters',
   learnedStyle: 'learnedStyle',
+  modelLibrary: 'modelLibrary',
+  modelLibrarySignature: 'modelLibrarySignature',
+  taughtModels: 'taughtModels',
+  taughtStyle: 'taughtStyle',
+  learningLedger: 'learningLedger',
+  trainedStyle: 'trainedStyle',
 } as const;
 export const ALLOWED_KEYS: string[] = Object.values(STORAGE_KEYS);
 
@@ -36,6 +50,12 @@ function chromeArea(name: 'local' | 'managed'): StorageArea | null {
   } catch {
     return null;
   }
+}
+
+export type LibraryProblem = 'invalid' | 'signature';
+export interface LibraryLoad {
+  library: ModelLibrary | null;
+  problem?: LibraryProblem;
 }
 
 export class AppStorage {
@@ -131,6 +151,136 @@ export class AppStorage {
     await this.local?.remove(STORAGE_KEYS.overlay);
   }
 
+  /**
+   * Biblioteca de modelos de texto da instituição. Sempre revalidada na leitura. Com chaves de assinatura configuradas,
+   * só vale se a assinatura guardada ainda verificar (falha fechada), como no perfil importado.
+   * Devolve o motivo quando a biblioteca guardada não pode ser usada, para a tela avisar em vez de sumir sem explicação.
+   */
+  async loadLibraryChecked(signingKeys: readonly string[] = []): Promise<LibraryLoad> {
+    try {
+      const data = await this.local?.get([STORAGE_KEYS.modelLibrary, STORAGE_KEYS.modelLibrarySignature]);
+      const stored = data?.[STORAGE_KEYS.modelLibrary];
+      if (!stored) return { library: null };
+      const result = validateLibrary(stored);
+      if (!result.ok) return { library: null, problem: 'invalid' };
+      if (sanitizeSigningKeys([...signingKeys]).length > 0) {
+        const signature = data?.[STORAGE_KEYS.modelLibrarySignature];
+        if (typeof signature !== 'string' || !(await verifyProfileSignature(result.library, signature, signingKeys))) {
+          return { library: null, problem: 'signature' };
+        }
+      }
+      return { library: result.library };
+    } catch {
+      return { library: null, problem: 'invalid' };
+    }
+  }
+
+  async saveLibrary(library: ModelLibrary, signature?: string): Promise<void> {
+    const check = validateLibrary(library);
+    if (!check.ok) throw new Error('Biblioteca inválida.');
+    await this.local?.set({
+      [STORAGE_KEYS.modelLibrary]: check.library,
+      ...(signature ? { [STORAGE_KEYS.modelLibrarySignature]: signature } : {}),
+    });
+    if (!signature) await this.local?.remove(STORAGE_KEYS.modelLibrarySignature);
+  }
+
+  /**
+   * Modelos que o analista ensinou à extensão (texto guardado só por ação dele, já sem dado sensível).
+   * Sempre revalidados na leitura com o mesmo esquema da biblioteca; um modelo inválido derruba só a si mesmo.
+   */
+  async loadTaught(): Promise<LibraryModel[]> {
+    try {
+      const data = await this.local?.get(STORAGE_KEYS.taughtModels);
+      const stored = data?.[STORAGE_KEYS.taughtModels];
+      if (!Array.isArray(stored)) return [];
+      const models: LibraryModel[] = [];
+      for (const raw of stored.slice(0, MAX_LIBRARY_MODELS)) {
+        const one = validateLibrary({ schemaVersion: 1, libraryName: 'Modelos ensinados', libraryVersion: 'local', models: [raw] });
+        if (one.ok && !models.some((m) => m.id === one.library.models[0].id)) models.push(one.library.models[0]);
+      }
+      return models;
+    } catch {
+      return [];
+    }
+  }
+
+  async saveTaught(models: readonly LibraryModel[]): Promise<void> {
+    if (models.length === 0) {
+      await this.local?.remove(STORAGE_KEYS.taughtModels);
+      return;
+    }
+    const check = validateLibrary({ schemaVersion: 1, libraryName: 'Modelos ensinados', libraryVersion: 'local', models });
+    if (!check.ok) throw new Error('Modelos ensinados inválidos.');
+    await this.local?.set({ [STORAGE_KEYS.taughtModels]: check.library.models });
+  }
+
+  /** Saudação, fecho e assinatura que o analista ensinou. Sempre sanitizados na leitura e na gravação. */
+  async loadTaughtStyle(): Promise<TaughtStyle | null> {
+    try {
+      const data = await this.local?.get(STORAGE_KEYS.taughtStyle);
+      return sanitizeTaughtStyle(data?.[STORAGE_KEYS.taughtStyle]);
+    } catch {
+      return null;
+    }
+  }
+
+  async saveTaughtStyle(style: TaughtStyle | null): Promise<void> {
+    const clean = sanitizeTaughtStyle(style);
+    if (!clean) {
+      await this.local?.remove(STORAGE_KEYS.taughtStyle);
+      return;
+    }
+    await this.local?.set({ [STORAGE_KEYS.taughtStyle]: clean });
+  }
+
+  /** Registro do que a extensão aprendeu dos textos ensinados (só redação sem dado variável). Sempre sanitizado. */
+  async loadLedger(): Promise<Ledger | null> {
+    try {
+      const data = await this.local?.get(STORAGE_KEYS.learningLedger);
+      return sanitizeLedger(data?.[STORAGE_KEYS.learningLedger]);
+    } catch {
+      return null;
+    }
+  }
+
+  async saveLedger(ledger: Ledger | null): Promise<void> {
+    const clean = ledger ? sanitizeLedger(ledger) : null;
+    if (!clean) {
+      await this.local?.remove(STORAGE_KEYS.learningLedger);
+      return;
+    }
+    await this.local?.set({ [STORAGE_KEYS.learningLedger]: clean });
+  }
+
+  /** Estilo treinado e aprovado pelo analista (abertura, fecho e rótulos). Sempre sanitizado. */
+  async loadTrained(): Promise<TrainedStyle | null> {
+    try {
+      const data = await this.local?.get(STORAGE_KEYS.trainedStyle);
+      return sanitizeTrainedStyle(data?.[STORAGE_KEYS.trainedStyle]);
+    } catch {
+      return null;
+    }
+  }
+
+  async saveTrained(style: TrainedStyle | null): Promise<void> {
+    const clean = style ? sanitizeTrainedStyle(style) : null;
+    if (!clean) {
+      await this.local?.remove(STORAGE_KEYS.trainedStyle);
+      return;
+    }
+    await this.local?.set({ [STORAGE_KEYS.trainedStyle]: clean });
+  }
+
+  /** Apaga todo o aprendizado acumulado (registro e estilo treinado). Modelos e estilo ensinados à mão ficam. */
+  async resetTeamLearning(): Promise<void> {
+    await this.local?.remove([STORAGE_KEYS.learningLedger, STORAGE_KEYS.trainedStyle]);
+  }
+
+  async removeLibrary(): Promise<void> {
+    await this.local?.remove([STORAGE_KEYS.modelLibrary, STORAGE_KEYS.modelLibrarySignature]);
+  }
+
   /** Contadores agregados (sem conteúdo). Sempre sanitizados na leitura e na gravação. */
   async loadCounters(now: Date = new Date()): Promise<UsageCounters> {
     const today = dayString(now);
@@ -168,6 +318,11 @@ export class AppStorage {
 
   async resetLearning(): Promise<void> {
     await this.local?.remove(STORAGE_KEYS.learnedStyle);
+  }
+
+  /** Volta ao perfil padrão: remove só o perfil importado e sua assinatura (biblioteca, camada, contadores e preferências ficam). */
+  async resetProfile(): Promise<void> {
+    await this.local?.remove([STORAGE_KEYS.profile, STORAGE_KEYS.profileSignature]);
   }
 
   async clearAll(): Promise<void> {
