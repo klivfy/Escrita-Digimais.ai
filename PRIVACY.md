@@ -49,7 +49,11 @@ Os campos de texto pedem a verificação ortográfica do próprio Edge (`spellch
 - Não faz nenhuma chamada de rede. A política de segurança de conteúdo (CSP) da extensão contém `connect-src 'none'`.
 
 ## Inteligência artificial
-Esta versão não usa serviços de IA nem modelo de linguagem. A tela tem um encaixe para sugestões de redação que só aparece quando há um modelo ligado, e nenhum está ligado. O rascunho livre usa um classificador estatístico pequeno, embarcado no pacote e treinado só com anotações fictícias: ele roda no navegador e não aprende com o que você cola. Uma ativação futura dependeria de política da organização, aviso de privacidade e consentimento organizacional, e de mascaramento prévio dos dados. Credenciais nunca seriam enviadas.
+A extensão não usa serviços de IA na internet.
+
+**Sugestão de redação pela IA do Edge** (desligada por padrão): só a organização a liga, pela política `aiWriting` com o valor `edge`. O modelo é o embutido no Edge e, segundo a documentação da Microsoft, roda no próprio computador. O Edge baixa o modelo quando o analista clica em "Preparar a IA"; esse download é do navegador, não da extensão. A cada clique em "Sugerir redação com IA", o modelo recebe só trechos curtos do formulário, já com os dados sensíveis mascarados. Perguntas, aprovação, prazo e nome de quem recebe não são enviados, e credencial impede o pedido. A extensão encerra a sessão do modelo ao fim de cada pedido e não guarda o que foi enviado nem o que voltou. Se os contadores estiverem ligados, contam só quantos pedidos, sugestões, falhas, usos e desistências houve.
+
+O rascunho livre usa um classificador estatístico pequeno, embarcado no pacote e treinado só com anotações fictícias: ele roda no navegador e não aprende com o que você cola. Um serviço de IA fora do computador não existe nesta versão; dependeria de política da organização, aviso de privacidade, consentimento organizacional e mascaramento prévio. Credenciais nunca seriam enviadas.
 
 ## Contato
 Dúvidas sobre privacidade devem ser encaminhadas ao responsável pela implantação na sua organização.

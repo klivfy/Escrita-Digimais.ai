@@ -43,6 +43,11 @@ export const FIXED_KEYS: readonly string[] = [
   'learn.exported',
   'learn.imported',
   'compose.used',
+  'ai.asked',
+  'ai.suggested',
+  'ai.failed',
+  'ai.applied',
+  'ai.reverted',
 ];
 
 const FIXED_SET = new Set(FIXED_KEYS);

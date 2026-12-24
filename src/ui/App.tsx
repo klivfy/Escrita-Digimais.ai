@@ -12,7 +12,6 @@ import { hasReviewContent, initialReviewForm, reviewInputProblem, toReviewContex
 import type { ReviewFormState } from '../application/review-form';
 import { createProvider, DISABLED_AI_POLICY, generateWithFallback } from '../application/provider';
 import type { AiPolicy, TextGenerationProvider } from '../application/provider';
-import { createWritingModel } from '../application/ai-writing';
 import type { WritingModel } from '../application/ai-writing';
 import {
   FIELD_META, fieldHint, fieldLabel, FORMALITY_LABELS, LENGTH_LABELS, RECIPIENT_LABELS, TECH_LEVEL_LABELS, TEXT_STYLE_LABELS, TYPE_FIELDS,
@@ -35,6 +34,7 @@ import { AppStorage } from '../infrastructure/storage';
 import { exportLibraryJson, importLibraryText } from '../application/library-import';
 import { downloadJson } from './download';
 import { extensionVersion } from '../infrastructure/extension';
+import { loadWritingModel } from '../infrastructure/edge-ai';
 import { loadAiPolicy, loadSigningKeys, loadUsagePolicy } from '../infrastructure/policy';
 import { useStyleLearning } from './hooks/useStyleLearning';
 import { useUsageCounters } from './hooks/useUsageCounters';
@@ -75,8 +75,8 @@ export interface AppProps {
   loadUsage?: () => Promise<UsagePolicy>;
   copy?: (text: string) => Promise<boolean>;
   providerFactory?: (policy: AiPolicy) => TextGenerationProvider;
-  /** Modelo que sugere a redação dos trechos. Sem modelo (padrão), a tela é a mesma de sempre. */
-  writingModel?: WritingModel | null;
+  /** Modelo que sugere a redação dos trechos, liberado por política. Sem modelo (padrão), a tela é a mesma de sempre. */
+  loadModel?: () => Promise<WritingModel | null>;
   now?: () => Date;
 }
 
@@ -120,7 +120,7 @@ interface SavedContent {
   proofText: string;
 }
 
-export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigningKeys, loadUsage = loadUsagePolicy, copy = copyText, providerFactory = createProvider, writingModel, now }: AppProps) {
+export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigningKeys, loadUsage = loadUsagePolicy, copy = copyText, providerFactory = createProvider, loadModel = loadWritingModel, now }: AppProps) {
   const store = useMemo(() => storage ?? new AppStorage(), [storage]);
   const [form, setForm] = useState<FormState>(initialForm);
   const [baseProfile, setProfile] = useState<LanguageProfile>(DEFAULT_PROFILE);
@@ -172,7 +172,7 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
   const [result, setResult] = useState<GenerationResult | null>(null);
   const [text, setText] = useState('');
   const [initialText, setInitialText] = useState('');
-  const model = useMemo(() => (writingModel === undefined ? createWritingModel() : writingModel), [writingModel]);
+  const [model, setModel] = useState<WritingModel | null>(null);
   // Entrada e resultado do motor que estão na prévia: base da sugestão da IA e do retorno ao texto do motor.
   const [generated, setGenerated] = useState<{ id: number; input: GenerationInput; result: GenerationResult; applied: boolean } | null>(null);
   const [snapshot, setSnapshot] = useState<{ warnings: Warning[]; quality: QualityScore } | null>(null);
@@ -231,6 +231,12 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
       alive = false;
     };
   }, [store, loadPolicy, loadKeys, loadUsage, setLearnedStats, applyContent]);
+
+  useEffect(() => {
+    let alive = true;
+    void loadModel().then((m) => { if (alive) setModel(m); });
+    return () => { alive = false; };
+  }, [loadModel]);
 
   // Ao abrir a confirmação, o foco vai para ela; ao fechar, volta ao botão que a abriu.
   useEffect(() => {
@@ -1287,13 +1293,14 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
                   profile={profile}
                   now={now}
                   edited={text !== initialText}
+                  onEvent={(e) => void recorder.record(`ai.${e}`)}
                   onApply={(r) => showGenerated({ ...r, meta: { ...r.meta, engine: `${r.meta.engine} com ${model.id}` } }, true, 'Sugestão da IA na prévia. Revise antes de copiar.')}
                   onAnnounce={setLive}
                 />
               )}
               {model && generated?.applied && (
                 <div className="row">
-                  <button type="button" onClick={() => showGenerated(generated.result, false, 'Texto da extensão de volta na prévia.')}>Voltar ao texto da extensão</button>
+                  <button type="button" onClick={() => { void recorder.record('ai.reverted'); showGenerated(generated.result, false, 'Texto da extensão de volta na prévia.'); }}>Voltar ao texto da extensão</button>
                 </div>
               )}
               <details className="more">

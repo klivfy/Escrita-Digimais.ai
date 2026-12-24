@@ -22,7 +22,7 @@ Gera sugestões padronizadas para:
 ## Limitações (por desenho)
 - Auxilia a redação. Não decide, não altera chamados e não envia mensagens.
 - Não lê páginas nem sistemas de chamados: o analista digita ou cola o contexto.
-- O motor é determinístico (templates e regras), não um modelo de linguagem. O encaixe para sugestões de redação por IA existe no código, mas nenhum modelo está ligado nesta versão. O motor não reescreve livremente nem infere fatos: se faltar informação essencial, pergunta ao analista.
+- O motor é determinístico (templates e regras), não um modelo de linguagem. A sugestão de redação pela IA do Edge, que roda no próprio computador, vem desligada e só aparece se a organização a liberar por política (`docs/PILOTO-IA-EDGE.md`). O motor não reescreve livremente nem infere fatos: se faltar informação essencial, pergunta ao analista.
 - A detecção de dados sensíveis e os indicadores de qualidade são heurísticos e podem errar. A revisão humana é obrigatória.
 - O texto livre guiado usa a frase principal exatamente como informada.
 - “Outra variação” alterna frases equivalentes de abertura, fechamento e cortesia, escolhidas por posição (sem sorteio): a mesma sequência de cliques gera sempre os mesmos textos, e os fatos informados não mudam. Há até 8 combinações em tipos como “Solicitar informações”. Tipos sem frases alternativas, como a nota técnica, repetem o texto. A organização amplia as opções no perfil de linguagem.
@@ -146,7 +146,7 @@ Desativado por padrão (opção mais segura). Para habilitar: `closureRules.noRe
 Em “Configurações > Perfil de linguagem”. A importação é local e recusa: JSON inválido, arquivo acima de 100 KB, chaves desconhecidas (inclusive `__proto__`), HTML, links, esquemas executáveis, caracteres de controle, placeholders não permitidos e valores fora de faixa. Termos são comparados como texto, nunca como expressão regular. A exportação gera o JSON do perfil efetivo.
 
 ### Política gerenciada (implantação empresarial)
-O esquema está em `public/managed-schema.json`. Exemplo de valor para a chave `languageProfile` (string JSON) via política do Edge (GPO/Intune, `3rdparty > extensions > <id> > policy`). A chave `profileSigningPublicKeys` (até duas chaves públicas ECDSA P-256, SPKI em base64) faz a extensão exigir perfil assinado: importação sem assinatura válida é recusada e o perfil guardado é reverificado a cada abertura. A chave `usageCounters` (`off`, `optional` ou `on`; padrão `optional`) controla os contadores de uso agregados, sem conteúdo e só locais (ver PRIVACY.md). A chave `aiProvider` está reservada e não ativa nenhuma chamada nesta versão.
+O esquema está em `public/managed-schema.json`. Exemplo de valor para a chave `languageProfile` (string JSON) via política do Edge (GPO/Intune, `3rdparty > extensions > <id> > policy`). A chave `profileSigningPublicKeys` (até duas chaves públicas ECDSA P-256, SPKI em base64) faz a extensão exigir perfil assinado: importação sem assinatura válida é recusada e o perfil guardado é reverificado a cada abertura. A chave `usageCounters` (`off`, `optional` ou `on`; padrão `optional`) controla os contadores de uso agregados, sem conteúdo e só locais (ver PRIVACY.md). A chave `aiWriting` (`off` ou `edge`; padrão `off`) libera a sugestão de redação pela IA do Edge. A chave `aiProvider` está reservada e não ativa nenhuma chamada nesta versão.
 
 ### Assinatura de perfil (opcional)
 ```

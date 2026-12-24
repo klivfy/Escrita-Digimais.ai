@@ -36,6 +36,7 @@ O zip instalável tem ID fixo (`khilafnebmdhmlpkajikadidlgbcepdn`); o zip da loj
   - `languageProfile`: perfil de linguagem da organização (JSON). Tem precedência sobre perfis importados.
   - `profileSigningPublicKeys`: até duas chaves públicas ECDSA P-256 para exigir perfil assinado e biblioteca de modelos assinada (`scripts/sign-profile.mjs`, comandos `sign` e `sign-library`).
   - `usageCounters`: `off`, `optional` (padrão) ou `on`. Com `off`, o aprendizado de redação também fica desligado.
+  - `aiWriting`: `off` (padrão) ou `edge`. Com `edge`, aparece o botão de sugestão pela IA do Edge, que roda no próprio computador (`docs/PILOTO-IA-EDGE.md`).
   - `aiProvider`: reservado, sem efeito nesta versão.
 
 ## 4. O que a TI precisa decidir ou fornecer

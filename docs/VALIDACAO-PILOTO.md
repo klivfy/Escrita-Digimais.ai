@@ -79,6 +79,9 @@ node scripts/analyze-usage.mjs ensaio-piloto/contadores-de-uso.json
 
 O ensaio abre a extensão em Chromium, confirma que os contadores nascem desligados, liga, gera, copia, pede outra variação, provoca um bloqueio, exporta o arquivo e confere que nenhum texto digitado nem token foi guardado. Os dados do ensaio são fictícios e **não contam como dados de piloto**. Requer o Playwright (`PLAYWRIGHT_MODULE` pode apontar para o módulo).
 
+### Sugestão pela IA do Edge
+Tem roteiro próprio, com requisitos, política e critério: [PILOTO-IA-EDGE.md](PILOTO-IA-EDGE.md).
+
 ### Política do piloto
 Para ligar os contadores de todo o grupo sem depender de cada pessoa, defina a política `usageCounters` com o valor `on` (ou `optional`, que deixa a escolha com o analista e começa desligado). No Edge, a política da extensão fica em `3rdparty > extensions > <ID da extensão> > policy`, como descrito no README; no registro do Windows, o caminho equivalente é `HKLM\SOFTWARE\Policies\Microsoft\Edge\3rdparty\Extensions\<ID>\policy`, com o valor de texto `usageCounters`. Esse caminho não foi testado aqui: confirme na documentação do Edge e valide em uma máquina de teste. Com `on`, a opção some das Configurações e o texto informa que a organização ligou os contadores, o que deve constar do aviso aos participantes.
 
