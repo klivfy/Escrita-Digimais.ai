@@ -19,12 +19,6 @@
       "type": "string",
       "enum": ["off", "optional", "on"]
     },
-    "aiWriting": {
-      "title": "Sugestão de redação pela IA do Edge",
-      "description": "off (padrão): sem IA. edge: mostra ao analista o botão que pede sugestões ao modelo embutido do Edge, que roda no próprio computador. O Edge baixa o modelo (alguns GB) quando o analista clica em Preparar. Nenhum dado sai do computador.",
-      "type": "string",
-      "enum": ["off", "edge"]
-    },
     "aiProvider": {
       "title": "Provedor de IA (desativado por padrão)",
       "description": "Reservado para versão futura. Nesta versão nenhuma chamada remota é feita.",

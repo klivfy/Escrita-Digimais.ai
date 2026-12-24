@@ -9,7 +9,7 @@ const RULES = 'acento|grafia|concordancia|crase|uso|estilo';
 const KEY = new RegExp(
   '^(?:(?:generate|blocked|alert)\\.[a-z][a-z0-9_]{1,47}|time_to_copy\\.(?:lt1m|1to3m|3to10m|gt10m)|copy|variant|review_again|draft_split|draft_apply'
   + '|recipient\\.(?:user|manager|technical_team|vendor|other)|proofread\\.run|proofread\\.(?:' + RULES + ')\\.(?:acc|ign)'
-  + '|next_step\\.(?:shown|used)|shortcut\\.type|library\\.(?:shown|used|none)|teach\\.(?:saved|removed)|learn\\.(?:ingested|trained|exported|imported)|compose\\.used|ai\\.(?:asked|suggested|failed|applied|reverted))$',
+  + '|next_step\\.(?:shown|used)|shortcut\\.type|library\\.(?:shown|used|none)|teach\\.(?:saved|removed)|learn\\.(?:ingested|trained|exported|imported)|compose\\.used)$',
 );
 // Chaves de aprendizado exatamente como a extensão aceita (src/application/style-learning.ts): ponto, escopo e índice
 // combinam entre si, e uma correção nunca vai de um campo para ele mesmo.
@@ -126,9 +126,6 @@ export function analyze(allPeople, opts = { minGenerations: 30, minDays: 14 }) {
     const used = total['library.used'] ?? 0;
     const none = total['library.none'] ?? 0;
     lines.push(`- Biblioteca de modelos: lista exibida ${libShown} vezes; modelo usado ${used} (${pct(used, libShown)}); "nenhum destes" ${none} (${pct(none, libShown)}; meta: abaixo de 30%).`);
-  }
-  if (total['ai.asked']) {
-    lines.push(`- Sugestão da IA: ${total['ai.asked']} pedidos, ${total['ai.suggested'] ?? 0} sugestões mostradas, ${total['ai.failed'] ?? 0} sem sugestão, ${total['ai.applied'] ?? 0} usadas, ${total['ai.reverted'] ?? 0} desfeitas.`);
   }
   if (total['learn.ingested'] || total['learn.trained'] || total['learn.exported'] || total['learn.imported'] || total['compose.used']) {
     lines.push(`- Aprendizado da equipe: ${total['learn.ingested'] ?? 0} lotes acumulados, ${total['learn.trained'] ?? 0} treinos, ${total['learn.exported'] ?? 0} exportações, ${total['learn.imported'] ?? 0} importações; montagem por trechos usada ${total['compose.used'] ?? 0} vezes.`);

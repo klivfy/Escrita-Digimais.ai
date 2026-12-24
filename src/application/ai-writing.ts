@@ -10,7 +10,7 @@ import { buildRedactedRequest } from './provider';
  * Encaixe da IA na geração de texto. O modelo recebe trechos curtos já mascarados e devolve uma frase para cada um.
  * Cada frase passa pela trava (`checkFragment`); a recusada fica com a redação do motor. Quem monta a mensagem inteira
  * é sempre o motor, com as mesmas regras, alertas e bloqueios de sempre, e o resultado é só uma sugestão para comparar.
- * Sem a política `aiWriting` não há modelo ligado (`infrastructure/edge-ai.ts`) e a tela não muda.
+ * Nenhum modelo está ligado nesta versão: `createWritingModel` devolve null e a tela não muda.
  */
 
 export interface WritingRequest {
@@ -19,18 +19,17 @@ export interface WritingRequest {
   items: Record<string, string>;
 }
 
-/** Pronto para uso, falta o navegador baixar o modelo, ou não funciona neste computador. */
-export type ModelStatus = 'ready' | 'needs-download' | 'unavailable';
-
 /** Contrato único para qualquer ligação futura (IA do navegador, servidor da empresa). Devolve o texto cru do modelo. */
 export interface WritingModel {
   readonly id: string;
   /** Nome mostrado ao analista. */
   readonly label: string;
-  status(): Promise<ModelStatus>;
-  /** Pede ao navegador que baixe o modelo. Só por clique do analista. */
-  prepare(onProgress: (percent: number) => void, signal: AbortSignal): Promise<void>;
   write(request: WritingRequest, signal: AbortSignal): Promise<string>;
+}
+
+/** Ponto único de ligação. Nesta versão nenhuma política ou preferência ativa um modelo. */
+export function createWritingModel(): WritingModel | null {
+  return null;
 }
 
 export interface Fragment {
@@ -83,7 +82,7 @@ export function parseWritingResponse(raw: string, keys: readonly string[]): Map<
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return out;
   for (const key of keys) {
     const value: unknown = Object.hasOwn(parsed, key) ? (parsed as Record<string, unknown>)[key] : undefined;
-    if (typeof value === 'string') out.set(key, value.replace(/[\u2010\u2011]/g, '-').replace(/[\u00a0\u202f]/g, ' ').trim());
+    if (typeof value === 'string') out.set(key, value.trim());
   }
   return out;
 }

@@ -34,8 +34,7 @@ export const AI_WRITING_LIMITS = {
   maxGrowth: 3,
   minGrowthChars: 80,
   maxResponseChars: 8000,
-  /** Inclui carregar o modelo na memória na primeira vez. O analista pode cancelar antes. */
-  timeoutMs: 60_000,
+  timeoutMs: 20_000,
 } as const;
 
 export const WRITING_INSTRUCTIONS =

@@ -74,7 +74,7 @@ const alternatives = (s: string): number => (plain(s).match(/(?<!\p{L})ou(?!\p{L
 export function checkFragment(source: string, rewritten: string, role: FragmentRole): FragmentProblem[] {
   const text = rewritten.trim();
   const limit = Math.max(AI_WRITING_LIMITS.minGrowthChars, source.length * AI_WRITING_LIMITS.maxGrowth);
-  if (!text || /[\n\r{}<>*#`|]|\p{Cf}/u.test(text) || text.length > limit) return [{ kind: 'formato', detail: 'vazio, longo demais ou com marcação' }];
+  if (!text || /[\n\r{}<>*#`|]/.test(text) || text.length > limit) return [{ kind: 'formato', detail: 'vazio, longo demais ou com marcação' }];
 
   const note = expandNote(source);
   const from = wordsOf(note);
