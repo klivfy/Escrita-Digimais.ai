@@ -185,6 +185,12 @@ const RULES_PERSON: { pattern: RegExp; to: string; capital: string }[] = [
   { pattern: new RegExp(`(?<![\\p{L}])[Pp]ara (?:o|a) ${USER}(?![\\p{L}])${NOT_NAMED}`, 'gu'), to: 'para você', capital: 'Para você' },
   { pattern: new RegExp(`(?<![\\p{L}])(?:[Aa]o|[Àà]) ${USER}(?![\\p{L}])${NOT_NAMED}`, 'gu'), to: 'a você', capital: 'A você' },
   { pattern: new RegExp(`(?<![\\p{L}])[Pp]el[oa] ${USER}(?![\\p{L}])${NOT_NAMED}`, 'gu'), to: 'por você', capital: 'Por você' },
+  // "orientamos usuário a trocar": o usuário é quem foi orientado. Só com verbos da lista e fim de frase ou "a", "sobre", "que".
+  ...['orientamos', 'avisamos', 'ajudamos'].map((verb) => ({
+    pattern: new RegExp(`(?<![\\p{L}])[${verb.charAt(0).toUpperCase()}${verb.charAt(0)}]${verb.slice(1)} (?:(?:o|a) )?${USER}(?=\\s+(?:a|sobre|que)(?![\\p{L}])|\\s*[.!;,]|\\s*$)`, 'gu'),
+    to: `${verb} você`,
+    capital: `${verb.charAt(0).toUpperCase()}${verb.slice(1)} você`,
+  })),
 ];
 
 /**
