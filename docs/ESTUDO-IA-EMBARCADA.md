@@ -116,3 +116,7 @@ O estudo de dezembro repetiu a comparação com o Aion-1.0-Instruct (modelo atua
 Medida da trava nas saídas gravadas (`src/tests/eval/fragment-outputs.json`, 64 frases dos dois modelos, fora as perguntas): recusou as 4 com sentido errado e aceitou 52 das 60 certas. A trava foi escrita conhecendo essas saídas, então a taxa em frases novas precisa ser medida no piloto. Limite conhecido: ela compara palavras; uma troca de ordem que mude o sentido sem palavra nova pode passar.
 
 Falta para o piloto: a ligação com a IA do Edge (desligada por padrão, liberada por política) e a leitura de 10 textos anonimizados. Ligação com servidor só com aprovação formal da organização.
+
+## Decisão de 24/12/2026: sem modelo de linguagem
+
+A IA do Edge exige 20 GB livres em disco e 3 GB de memória de vídeo em cada computador, o que não se justifica para uma extensão simples. O piloto foi cancelado, e o encaixe e as travas para IA (`ai-writing`, `ai-fragments`, `ai-guard`) saíram do código na versão 1.0.0.9. O histórico do Git guarda os dois. A melhoria dos textos segue pelo motor de regras e pelo classificador do rascunho livre, que já vêm no pacote.
