@@ -53,6 +53,8 @@ describe('pendência de outra parte vira espera', () => {
 describe('ação esperada', () => {
   it('infinitivo vira pedido; ação da equipe com o usuário e outras formas ficam', () => {
     expect(expectedAsRequest('deixar ligado até 18h')?.text).toBe('deixe ligado até 18h');
+    expect(expectedAsRequest('o usuário deve aguardar a entrega')?.text).toBe('aguarde a entrega');
+    expect(expectedAsRequest('o fornecedor deve enviar a peça')).toBe(NONE);
     expect(expectedAsRequest('validar com você amanhã')).toBe(NONE);
     expect(expectedAsRequest('Caso não responda, o chamado será encerrado')).toBe(NONE);
   });

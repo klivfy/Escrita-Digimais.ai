@@ -28,6 +28,8 @@ export const PAST_FIRST_PERSON: Record<string, string> = {
   preparei: 'preparamos', recebi: 'recebemos', localizei: 'localizamos', mapeei: 'mapeamos', conversei: 'conversamos',
   entrei: 'entramos', deixei: 'deixamos', consegui: 'conseguimos', percebi: 'percebemos', acompanhei: 'acompanhamos',
   revisei: 'revisamos', agendei: 'agendamos',
+  falei: 'falamos', chequei: 'checamos', efetuei: 'efetuamos', rodei: 'rodamos', loguei: 'logamos', coletei: 'coletamos',
+  reportei: 'reportamos', comuniquei: 'comunicamos', solucionei: 'solucionamos', resolvi: 'resolvemos',
 };
 
 /** Particípio no início de uma ação ("Reinstalado o driver") para a forma de equipe ("Reinstalamos o driver"). */
@@ -42,7 +44,7 @@ export const PARTICIPLE_OPENERS: Record<string, string> = {
   incluído: 'incluímos', excluído: 'excluímos', adicionado: 'adicionamos', aplicado: 'aplicamos',
   realizado: 'realizamos', executado: 'executamos', feito: 'fizemos', trocado: 'trocamos', desativado: 'desativamos',
   desinstalado: 'desinstalamos', formatado: 'formatamos', transferido: 'transferimos', migrado: 'migramos',
-  renovado: 'renovamos', cadastrado: 'cadastramos', selecionado: 'selecionamos', acionado: 'acionamos',
+  renovado: 'renovamos', cadastrado: 'cadastramos', selecionado: 'selecionamos', acionado: 'acionamos', orientado: 'orientamos', checado: 'checamos', coletado: 'coletamos', efetuado: 'efetuamos',
 };
 
 export const FUTURE_FIRST_PERSON: Record<string, string> = {
@@ -117,4 +119,5 @@ export const ARTICLE_VERBS: readonly string[] = [
   'corrigimos', 'restauramos', 'redefinimos', 'habilitamos', 'desabilitamos', 'ativamos', 'desativamos', 'reativamos',
   'bloqueamos', 'desbloqueamos', 'ajustamos', 'removemos', 'retiramos', 'testamos', 'selecionamos', 'sincronizamos',
   'formatamos', 'renovamos', 'liberamos', 'ligamos', 'desligamos', 'recriamos', 'alteramos', 'analisamos',
+  'checamos', 'rodamos', 'coletamos',
 ];

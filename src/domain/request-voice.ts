@@ -90,7 +90,8 @@ export function pendingAsRequest(text: string): Clause | undefined {
 
 /** Ação esperada do destinatário escrita no infinitivo: "enviar o arquivo" para "envie o arquivo". */
 export function expectedAsRequest(text: string): Clause | undefined {
-  return toRequest('', text.trim());
+  // "o usuário deve aguardar" já diz quem age: vale a mesma regra da pendência.
+  return pendingAsRequest(text) ?? toRequest('', text.trim());
 }
 
 /** Pendência de outra parte: "fornecedor trocar cartucho" para "o fornecedor trocar cartucho". */
