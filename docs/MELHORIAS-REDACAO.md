@@ -25,6 +25,7 @@ Limite estrutural: um motor de templates só reorganiza. Naturalidade plena exig
 - **Mais verbos na voz da equipe** (1.0.0.11): "selecionei", "incluí", "Incluído" e outros verbos comuns passam a ser reconhecidos. Particípio com o autor dito ("Removido pelo usuário") fica como está.
 - **Nomes de produto e siglas** (1.0.0.12): "outlook", "teams", "vpn" e outros nomes de uma lista fechada saem com a grafia certa. Arquivo, endereço, host e trecho entre aspas não são tocados.
 - **Artigo depois do verbo** (1.0.0.13): "atualizei driver de som" sai como "atualizamos o driver de som". Só com verbos e substantivos de listas fechadas; "criamos conta" e "abrimos chamado" ficam sem artigo, porque ele mudaria o sentido.
+- **Segunda leva de anotações** (1.0.0.14): "falei", "chequei", "rodei", "coletei" e outros verbos entram na voz da equipe, e "o usuário deve aguardar" na ação esperada sai como pedido ("precisamos que você aguarde").
 - Notas técnicas e destinatários técnicos não mudam.
 
 ## 3. Sobre o "micro modelo de IA que aprende no dia a dia"

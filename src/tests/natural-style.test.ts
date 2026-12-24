@@ -46,6 +46,15 @@ describe('voz da equipe (lista fechada)', () => {
     }
   });
 
+  it('reconhece os verbos da segunda leva de anotações', () => {
+    for (const [from, to] of [
+      ['falei com o gestor', 'falamos com o gestor'], ['chequei a caixa de spam', 'checamos a caixa de spam'],
+      ['efetuei a limpeza', 'efetuamos a limpeza'], ['rodei o antivírus', 'rodamos o antivírus'],
+      ['loguei novamente', 'logamos novamente'], ['coletei os logs', 'coletamos os logs'], ['Orientado a reiniciar', 'Orientamos a reiniciar'],
+    ]) expect(toTeamVoice(from as string).text).toBe(to);
+    expect(toTeamVoice('Comunicado enviado à área').changes).toEqual([]);
+  });
+
   it('particípio com o autor dito não vira ação da equipe', () => {
     for (const text of ['Removido pelo usuário', 'Enviada pela operadora ontem', 'Instalado por terceiros']) {
       expect(toTeamVoice(text)).toEqual({ text, changes: [] });
