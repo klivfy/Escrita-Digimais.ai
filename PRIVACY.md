@@ -49,7 +49,7 @@ Os campos de texto pedem a verificação ortográfica do próprio Edge (`spellch
 - Não faz nenhuma chamada de rede. A política de segurança de conteúdo (CSP) da extensão contém `connect-src 'none'`.
 
 ## Inteligência artificial
-Esta versão não usa serviços de IA. Existe apenas um ponto de extensão desativado. Uma ativação futura dependeria de política da organização, aviso de privacidade e consentimento organizacional, e de mascaramento prévio dos dados. Credenciais nunca seriam enviadas.
+Esta versão não usa serviços de IA nem modelo de linguagem. A tela tem um encaixe para sugestões de redação que só aparece quando há um modelo ligado, e nenhum está ligado. O rascunho livre usa um classificador estatístico pequeno, embarcado no pacote e treinado só com anotações fictícias: ele roda no navegador e não aprende com o que você cola. Uma ativação futura dependeria de política da organização, aviso de privacidade e consentimento organizacional, e de mascaramento prévio dos dados. Credenciais nunca seriam enviadas.
 
 ## Contato
 Dúvidas sobre privacidade devem ser encaminhadas ao responsável pela implantação na sua organização.
