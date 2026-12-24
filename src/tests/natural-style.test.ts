@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { profileWith, codes, gen } from './helpers';
 import { ACTION_NOUNS, ARTICLE_VERBS, PARTICIPLE_OPENERS, PAST_FIRST_PERSON } from '../config/voice-lists';
-import { actionToTeam, addArticles, dedupeChanges, startsWithTeamVerb, toTeamVoice } from '../domain/voice';
+import { actionToTeam, addArticles, toRecipientVoice, dedupeChanges, startsWithTeamVerb, toTeamVoice } from '../domain/voice';
 import { greetingName } from '../domain/planner';
 
 describe('voz da equipe (lista fechada)', () => {
@@ -52,6 +52,14 @@ describe('voz da equipe (lista fechada)', () => {
     'Atualização do sistema falhou', 'Driver atualizado, mas sem som',
   ])('não vira ação da equipe: %s', (text) => {
     expect(actionToTeam(text)).toEqual({ text, changes: [] });
+  });
+
+  it('quem foi orientado vira "você", sem tocar em outra pessoa', () => {
+    expect(toRecipientVoice('redefinimos a senha e orientamos usuário a trocar').text).toBe('redefinimos a senha e orientamos você a trocar');
+    expect(toRecipientVoice('Orientamos o usuário.').text).toBe('Orientamos você.');
+    for (const text of ['orientamos usuário João a trocar', 'orientamos o usuário do financeiro a trocar', 'avisamos o usuário Pedro.']) {
+      expect(toRecipientVoice(text)).toEqual({ text, changes: [] });
+    }
   });
 
   it('toda forma da equipe nas listas termina em -mos e respeita a grafia', () => {
