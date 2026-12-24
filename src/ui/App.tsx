@@ -12,6 +12,8 @@ import { hasReviewContent, initialReviewForm, reviewInputProblem, toReviewContex
 import type { ReviewFormState } from '../application/review-form';
 import { createProvider, DISABLED_AI_POLICY, generateWithFallback } from '../application/provider';
 import type { AiPolicy, TextGenerationProvider } from '../application/provider';
+import { createWritingModel } from '../application/ai-writing';
+import type { WritingModel } from '../application/ai-writing';
 import {
   FIELD_META, fieldHint, fieldLabel, FORMALITY_LABELS, LENGTH_LABELS, RECIPIENT_LABELS, TECH_LEVEL_LABELS, TEXT_STYLE_LABELS, TYPE_FIELDS,
 } from '../config/fields';
@@ -26,7 +28,7 @@ import { scanText } from '../domain/sensitive';
 import { SUFFICIENCY_MATRIX } from '../domain/sufficiency';
 import { COMMUNICATION_TYPES, FORMALITIES, LENGTHS, RECIPIENTS, TECH_LEVELS, TEXT_STYLES } from '../domain/types';
 import type {
-  CommunicationType, ContextField, GenerationResult, LanguageProfile, QualityScore, SensitiveFinding, Warning,
+  CommunicationType, ContextField, GenerationInput, GenerationResult, LanguageProfile, QualityScore, SensitiveFinding, Warning,
 } from '../domain/types';
 import { copyText } from '../infrastructure/clipboard';
 import { AppStorage } from '../infrastructure/storage';
@@ -54,6 +56,7 @@ import type { TaughtStyle } from '../config/taught-style';
 import { TeachMode } from './components/TeachMode';
 import { TeamLearning } from './components/TeamLearning';
 import type { TeachSeed } from './components/TeachMode';
+import { AiSuggestion } from './components/AiSuggestion';
 import { DiffView } from './components/DiffView';
 import { DraftPanel } from './components/DraftPanel';
 import type { DraftFields } from '../domain/draft';
@@ -72,6 +75,8 @@ export interface AppProps {
   loadUsage?: () => Promise<UsagePolicy>;
   copy?: (text: string) => Promise<boolean>;
   providerFactory?: (policy: AiPolicy) => TextGenerationProvider;
+  /** Modelo que sugere a redação dos trechos. Sem modelo (padrão), a tela é a mesma de sempre. */
+  writingModel?: WritingModel | null;
   now?: () => Date;
 }
 
@@ -115,7 +120,7 @@ interface SavedContent {
   proofText: string;
 }
 
-export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigningKeys, loadUsage = loadUsagePolicy, copy = copyText, providerFactory = createProvider, now }: AppProps) {
+export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigningKeys, loadUsage = loadUsagePolicy, copy = copyText, providerFactory = createProvider, writingModel, now }: AppProps) {
   const store = useMemo(() => storage ?? new AppStorage(), [storage]);
   const [form, setForm] = useState<FormState>(initialForm);
   const [baseProfile, setProfile] = useState<LanguageProfile>(DEFAULT_PROFILE);
@@ -167,6 +172,9 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
   const [result, setResult] = useState<GenerationResult | null>(null);
   const [text, setText] = useState('');
   const [initialText, setInitialText] = useState('');
+  const model = useMemo(() => (writingModel === undefined ? createWritingModel() : writingModel), [writingModel]);
+  // Entrada e resultado do motor que estão na prévia: base da sugestão da IA e do retorno ao texto do motor.
+  const [generated, setGenerated] = useState<{ id: number; input: GenerationInput; result: GenerationResult; applied: boolean } | null>(null);
   const [snapshot, setSnapshot] = useState<{ warnings: Warning[]; quality: QualityScore } | null>(null);
   const [showDiff, setShowDiff] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -262,6 +270,7 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
     setDraftKey((k) => k + 1);
     setForm((f) => ({ ...f, ...emptyContent(), variant: 0 }));
     setResult(null);
+    setGenerated(null);
     setText('');
     setInitialText('');
     setSnapshot(null);
@@ -321,6 +330,7 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
     if (!restorable) return;
     setForm(restorable.form);
     setResult(restorable.result);
+    setGenerated(null);
     setText(restorable.text);
     setInitialText(restorable.initialText);
     setReviewForm(restorable.review);
@@ -430,6 +440,7 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
     // Campos pendentes são avisados ao vivo (abaixo da prévia), então não entram nos alertas fixos da geração.
     review.warnings = review.warnings.filter((w) => w.code !== 'unfilled_field');
     learning.setShown(undefined);
+    setGenerated(null);
     setResult({
       text: body, warnings: review.warnings, missingInformation: [], missingFields: [], quality: review.quality,
       blocked: false, sensitiveFindings: [], meta: { engine, profileVersion: profile.profileVersion, templatesVersion: 'n/a' },
@@ -541,6 +552,7 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
   const setType = (type: CommunicationType): void => {
     setForm((f) => ({ ...f, type, variant: 0 }));
     setResult(null);
+    setGenerated(null);
     setText('');
     setInitialText('');
     setSnapshot(null);
@@ -571,7 +583,9 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
     const before = learning.previousShown();
     if (isVariant && before && r.choices) learning.remember(rejectedEvents(before, r.choices, next.type, next.formality));
     learning.setShown(r.choices);
-    setResult(outcome.notice ? { ...r, warnings: [...r.warnings, outcome.notice] } : r);
+    const shown = outcome.notice ? { ...r, warnings: [...r.warnings, outcome.notice] } : r;
+    setResult(shown);
+    setGenerated(r.blocked ? null : { id: seq, input, result: shown, applied: false });
     setText(r.text);
     setInitialText(r.text);
     setSnapshot(null);
@@ -586,6 +600,20 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
     if (r.blocked) setLive('Geração bloqueada. O motivo está na seção de prévia e revisão.');
     else setLive(`Prévia gerada com ${r.warnings.length} alerta(s). Revise antes de copiar.`);
     touch();
+  };
+
+  /** Troca o texto da prévia pela sugestão da IA, ou volta ao do motor. Só por clique do analista. */
+  const showGenerated = (next: GenerationResult, applied: boolean, message: string): void => {
+    setGenerated((g) => (g ? { ...g, applied } : g));
+    setResult(next);
+    setText(next.text);
+    setInitialText(next.text);
+    setSnapshot(null);
+    setShowDiff(false);
+    setCopied('none');
+    setLive(message);
+    touch();
+    window.setTimeout(() => previewRef.current?.focus(), 0);
   };
 
   const onGenerate = (): void => void run(form);
@@ -1250,6 +1278,24 @@ export function App({ storage, loadPolicy = loadAiPolicy, loadKeys = loadSigning
                 <button type="button" onClick={onReview}>Revisar novamente</button>
                 {!fromLibrary && <button type="button" onClick={onVariant} disabled={busy}>Outra variação</button>}
               </div>
+              {model && generated && !generated.applied && (
+                <AiSuggestion
+                  key={generated.id}
+                  model={model}
+                  input={generated.input}
+                  current={generated.result}
+                  profile={profile}
+                  now={now}
+                  edited={text !== initialText}
+                  onApply={(r) => showGenerated({ ...r, meta: { ...r.meta, engine: `${r.meta.engine} com ${model.id}` } }, true, 'Sugestão da IA na prévia. Revise antes de copiar.')}
+                  onAnnounce={setLive}
+                />
+              )}
+              {model && generated?.applied && (
+                <div className="row">
+                  <button type="button" onClick={() => showGenerated(generated.result, false, 'Texto da extensão de volta na prévia.')}>Voltar ao texto da extensão</button>
+                </div>
+              )}
               <details className="more">
                 <summary>Mais ações</summary>
                 <div className="row">

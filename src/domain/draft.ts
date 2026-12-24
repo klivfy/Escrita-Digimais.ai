@@ -2,7 +2,7 @@ import { DRAFT_CLASSES, DRAFT_RULES, INTERROGATIVE_START, MAX_DRAFT_SEGMENTS, MI
 import type { DraftClass } from '../config/draft-rules';
 import model from '../config/draft-model.json';
 import { isPlannedAction } from './classify';
-import { draftTokens } from './draft-train';
+import { draftFeatures, draftScores, softmax } from './draft-train';
 import type { DraftModel } from './draft-train';
 import { normalizeText, toItems } from './normalize';
 import { capitalizeFirst, ensureTerminalPunctuation, stripTerminalPunctuation } from './text-utils';
@@ -10,8 +10,8 @@ import { capitalizeFirst, ensureTerminalPunctuation, stripTerminalPunctuation } 
 /**
  * Rascunho livre: separa uma anotação bruta em trechos e sugere em qual campo cada um entra.
  * É apenas uma sugestão: nada preenche o formulário sem o analista conferir a divisão. Nenhum texto é guardado.
- * Funciona em duas camadas: regras de palavras (decidem a maioria) e um classificador estatístico pequeno,
- * embarcado no pacote, que desempata. Sem rede, sem aleatoriedade.
+ * Pergunta e plano são decididos por regra. O resto sai de um classificador pequeno embarcado no pacote, que pesa
+ * palavras, terminações, posição e regras. Sem rede, sem aleatoriedade.
  */
 
 const MODEL = model as DraftModel;
@@ -21,12 +21,15 @@ export interface DraftSegment {
   predicted: DraftClass;
   /** Ação ainda por fazer (vira "Planejado:" no campo de ações). */
   planned: boolean;
-  /** Heurística de 0 a 1 baseada na distância entre as duas melhores classes. Não é probabilidade calibrada. */
+  /** De 0 a 1: quanto o classificador concentra na classe sugerida. Serve para marcar o que revisar. */
   confidence: number;
   reason: string;
 }
 
 export type DraftBias = Partial<Record<DraftClass, number>>;
+
+/** As correções do analista valem até 2 pontos; nesta escala desempatam sem vencer um trecho claro. */
+const BIAS_SCALE = 0.5;
 
 const SENTENCE_BOUNDARY = /(?<=[.!?;])\s+/u;
 
@@ -50,50 +53,41 @@ function isQuestion(text: string): boolean {
   return /\?\s*["”')\]]?$/u.test(text) || INTERROGATIVE_START.test(text);
 }
 
-function scoreAll(text: string, index: number, bias: DraftBias): { scores: number[]; ruleBoost: number[] } {
-  const tokens = draftTokens(text);
-  const scores = MODEL.classes.map((_, ci) => MODEL.prior[ci] ?? 0);
-  for (const w of tokens) {
-    const row = MODEL.vocab[w];
-    if (row) row.forEach((v, ci) => { scores[ci] = (scores[ci] ?? 0) + v; });
-  }
-  const ruleBoost = DRAFT_CLASSES.map(() => 0);
-  for (const rule of DRAFT_RULES) {
-    if (rule.pattern.test(text)) {
-      const ci = DRAFT_CLASSES.indexOf(rule.cls);
-      ruleBoost[ci] = (ruleBoost[ci] ?? 0) + rule.weight;
-    }
-  }
-  if (index === 0) ruleBoost[DRAFT_CLASSES.indexOf('summary')] = (ruleBoost[DRAFT_CLASSES.indexOf('summary')] ?? 0) + 1.5;
-  DRAFT_CLASSES.forEach((cls, ci) => {
-    scores[ci] = (scores[ci] ?? 0) + (ruleBoost[ci] ?? 0) + (bias[cls] ?? 0);
-  });
-  return { scores, ruleBoost };
+const argmax = (xs: readonly number[]): number => xs.reduce((best, v, i) => (v > (xs[best] ?? -Infinity) ? i : best), 0);
+
+/** Substantivo comum em anotação que termina como infinitivo ("celular configurado" não é plano). */
+const NOT_INFINITIVE = /^(?:celular|scanner|driver|toner|cooler|server|user|router|container|printer|webinar|exemplar|qualquer|lugar|par|ar)\b/iu;
+const INFINITIVE_START = /^\p{L}+(?:ar|er|ir)\b/iu;
+const DONE_START = /^(?:j[áa]\s+)?\p{L}+(?:ei|i|ou|amos|emos|imos|ad[oa]s?|id[oa]s?)(?=\s|$)/iu;
+const TOMORROW = /(?:^|\s)(?:amanh[ãa]|semana que vem|mais tarde)(?=[\s,.;]|$)/iu;
+
+/** Ação sugerida que ainda não aconteceu: "trocar o cabo", "troco amanhã". Nunca pode sair como feita. */
+function isActionToDo(text: string): boolean {
+  if (DONE_START.test(text)) return false;
+  return (INFINITIVE_START.test(text) && !NOT_INFINITIVE.test(text)) || TOMORROW.test(text);
 }
 
-const argmax = (xs: number[]): number => xs.reduce((best, v, i) => (v > (xs[best] ?? -Infinity) ? i : best), 0);
-
-function classifyOne(text: string, index: number, bias: DraftBias): DraftSegment {
+function classifyOne(text: string, index: number, count: number, bias: DraftBias): DraftSegment {
   if (isQuestion(text)) return { text, predicted: 'question', planned: false, confidence: 0.95, reason: REASONS.question };
   if (isPlannedAction(text) || FIRST_PERSON_FUTURE.test(text)) return { text, predicted: 'action', planned: true, confidence: 0.9, reason: REASONS.planned };
 
-  const { scores, ruleBoost } = scoreAll(text, index, bias);
+  const base = draftScores(MODEL.weights, draftFeatures(text, index, count));
+  const scores = base.map((v, c) => v + BIAS_SCALE * (bias[DRAFT_CLASSES[c] ?? 'summary'] ?? 0));
   const best = argmax(scores);
-  const sorted = [...scores].sort((a, b) => b - a);
-  const margin = (sorted[0] ?? 0) - (sorted[1] ?? 0);
-  const length = Math.max(1, draftTokens(text).length);
-  const confidence = Math.round((1 / (1 + Math.exp(-margin / (1 + 0.25 * length)))) * 100) / 100;
+  const predicted = DRAFT_CLASSES[best] ?? 'summary';
+  const confidence = Math.round((softmax(scores)[best] ?? 0) * 100) / 100;
+  const planned = predicted === 'action' && isActionToDo(text);
 
-  const withoutBias = scoreAll(text, index, {}).scores;
   let reason: string = REASONS.model;
-  if (argmax(withoutBias) !== best) reason = REASONS.learned;
-  else if ((ruleBoost[best] ?? 0) >= 3) reason = REASONS.rule;
-  else if (index === 0 && DRAFT_CLASSES[best] === 'summary') reason = REASONS.first;
-  return { text, predicted: DRAFT_CLASSES[best] ?? 'summary', planned: false, confidence, reason };
+  if (argmax(base) !== best) reason = REASONS.learned;
+  else if (planned) reason = REASONS.planned;
+  else if (DRAFT_RULES.some((r) => r.cls === predicted && r.pattern.test(text))) reason = REASONS.rule;
+  else if (index === 0 && predicted === 'summary') reason = REASONS.first;
+  return { text, predicted, planned, confidence, reason };
 }
 
 export function classifyDraft(raw: string, bias: DraftBias = {}): DraftSegment[] {
-  return segmentDraft(raw).map((text, i) => classifyOne(text, i, bias));
+  return segmentDraft(raw).map((text, i, all) => classifyOne(text, i, all.length, bias));
 }
 
 /** Abaixo disso o trecho é marcado para o analista revisar com atenção. */

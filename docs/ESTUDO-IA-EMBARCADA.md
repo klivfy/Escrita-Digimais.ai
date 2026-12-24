@@ -102,3 +102,17 @@ A conclusão da seção 2 se mantém: abaixo de cerca de 4 bilhões de parâmetr
 2. Próximo passo de menor risco: somar à pontuação do rascunho livre um classificador de n-gramas de caracteres, gerado de forma reprodutível a partir do corpus, com peso fixo e o aprendizado local desempatando como hoje. Sem nova permissão e sem mudança de CSP.
 3. Para "refinar" o que o analista digita: corretor determinístico de abreviações e acentos (vc, pq, nao), sempre como sugestão. Hoje o motor só detecta gíria.
 4. Critério para reabrir: casos reais anonimizados mostrando que o ganho some, ou API de IA do Edge no canal estável.
+
+## Atualização de 24/12/2026: encaixe pronto, sem modelo ligado
+
+O estudo de dezembro repetiu a comparação com o Aion-1.0-Instruct (modelo atual do Edge) e com o Qwen3-8B. Pedindo a mensagem inteira, o sentido se manteve em 3 de 10 textos no Aion e em 8 de 10 no de 8B. Pedindo uma frase por fato, em 38 e 39 de 41. Por isso o encaixe pede só frases curtas:
+
+1. o motor gera a prévia como sempre; o botão da IA só aparece quando há modelo ligado;
+2. os trechos vão mascarados, com o papel de cada um (situação, feito, próximo passo, resultado, pendente, ação esperada, motivo); perguntas, aprovação, prazo e nome ficam de fora;
+3. cada frase passa por `checkFragment`; a recusada fica com a redação do motor, com o motivo na tela;
+4. o motor remonta a mensagem com as frases aceitas e aplica todas as regras; alerta novo descarta a sugestão;
+5. o analista compara lado a lado e escolhe.
+
+Medida da trava nas saídas gravadas (`src/tests/eval/fragment-outputs.json`, 64 frases dos dois modelos, fora as perguntas): recusou as 4 com sentido errado e aceitou 52 das 60 certas. A trava foi escrita conhecendo essas saídas, então a taxa em frases novas precisa ser medida no piloto. Limite conhecido: ela compara palavras; uma troca de ordem que mude o sentido sem palavra nova pode passar.
+
+Falta para o piloto: a ligação com a IA do Edge (desligada por padrão, liberada por política) e a leitura de 10 textos anonimizados. Ligação com servidor só com aprovação formal da organização.

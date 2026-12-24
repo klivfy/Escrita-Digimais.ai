@@ -1,0 +1,202 @@
+# Anotações fictícias rotuladas para treinar o rascunho livre. Uma por linha; trechos separados por " | ".
+# Letra de cada trecho: s contexto, a ação, r resultado, p pendência, e ação esperada, q pergunta. Nenhum chamado real.
+s crm não carrega a lista de clientes | a limpei cookies e cache | r carregou metade só | a chamei o time do crm | p time do crm analisando
+s usuária sem som no headset | r estava no mudo | a desmutei | r som ok
+s user reclama q o pc tá mt lento | r disco 98% cheio | a apaguei temporários | r liberou 40gb, melhorou bem | e pedir pra ele apagar os downloads antigos
+s impressora fiscal parada na loja 12 | a troquei a bobina | r segue com luz vermelha | a acionei a assistência técnica | p técnico vem na terça
+s não consegue anexar arquivo no portal | q qual o tamanho do arquivo | q é pdf ou imagem | e mandar o arquivo pra gente testar
+s pedido de vpn para terceiro | p falta aprovação do gestor | e o gestor precisa responder o e-mail de liberação
+s notebook não liga | r fonte queimada | a coloquei fonte reserva | r ligou | p fonte nova em cotação
+s perdeu o celular corporativo | a bloqueei o aparelho e a linha | a fiz a limpeza remota | r limpeza concluída | e registrar boletim de ocorrência e mandar cópia
+s nota fiscal não emite | r certificado do servidor venceu | a renovado o certificado | r emissão normalizada
+s tela preta depois do login | a iniciei em modo seguro | a removida atualização de vídeo | r tela voltou
+s user n acha o ícone do sistema | a recriei o atalho | r achou
+s site do governo não abre | r fora do ar pra todo mundo | p esperar o órgão normalizar
+s sala 5 sem projetor | r lâmpada queimou | a emprestado projetor da sala 2 | p compra da lâmpada com o administrativo
+s e-mail chegando como spam no cliente | a ajustamos o registro spf | p propagação pode levar 24h | e avisar se o cliente continuar sem receber
+s quer aumentar a cota da caixa postal | a cota aumentada | r já aparece no perfil dela
+s esqueceu a senha do notebook | a senha provisória gerada | r entrou | e tem que criar uma senha nova hoje
+s excel pede ativação | r licença tinha sido removida do usuário | a atribuí a licença de novo | r ativou
+s sistema pede atualização toda hora | a rodamos o instalador como administrador | r parou de pedir
+s duas telas invertidas | a orientei por telefone | r resolvido na ligação
+s não recebe sms do código | q o número cadastrado é esse mesmo | q trocou de operadora recentemente | p retorno dela
+s backup da noite falhou | r fita cheia | a troquei a fita e rodei de novo | r terminou sem erro
+s link da filial oscilando | a aberto protocolo na operadora | p operadora deu prazo até as 18h | a vamos monitorar durante a tarde
+s usuário transferido de área | a removi os acessos antigos | a dei os novos | p rh confirmar a data de início
+s solicita teclado ergonômico | r tem no estoque | a separado para entrega | e passar no suporte pra retirar
+s computador fazendo barulho | r cooler com poeira | a fiz a limpeza | r barulho sumiu
+s sap não imprime a etiqueta | r impressora padrão errada | a corrigi a impressora padrão | r etiqueta saiu
+s sem permissão pra editar a planilha | q quem é o dono da planilha | e pedir ao dono pra liberar edição
+s usuária não consegue entrar na reunião | r navegador desatualizado | a atualizado o chrome | r entrou na reunião
+s câmera da portaria offline | a reiniciei o switch | r só voltou metade das câmeras | a vou lá presencialmente depois do almoço
+s dúvida de como compartilhar agenda | a mandei o passo a passo | p ver se ele conseguiu
+s chamado aberto pelo diretor, tablet não carrega | a testei outro carregador | r carrega com o meu | e comprar carregador novo original
+s tentativa de golpe por e-mail | r ela clicou no link | a troquei a senha e encerrei as sessões | a rodei o antivírus | r nada encontrado
+s servidor de arquivos lento | r cpu em 100% | a matei o processo travado | r normalizou em 5 min | a agendar a troca do disco no fim de semana
+s aplicativo de ponto trava no iphone | q qual a versão do ios | e atualizar o app na loja
+s pedido de acesso ao power bi | p aguardando o dono do painel | q precisa só ver ou editar também
+s pendrive não reconhece | r porta usb bloqueada por política | a expliquei a regra | e usar o onedrive no lugar
+s user sem rede depois da mudança de mesa | r ponto de rede desativado | a pedi a ativação pro time de redes | p ativação do ponto
+s erro 500 no portal do fornecedor | a mandei evidência pro fornecedor | r confirmaram a falha do lado deles | p correção prevista pra segunda
+s quer instalar programa de edição de vídeo | r não está na lista homologada | p avaliação da segurança | e preencher o formulário de exceção
+s impressora puxando duas folhas | a limpei o rolete | r melhorou mas ainda puxa às vezes | a vou trocar o rolete amanhã cedo
+s outlook pedindo senha direto | a limpei as credenciais salvas | r não pede mais
+s sessão remota cai | r wifi da casa dela é fraco | a sugeri usar cabo | p ela testar com cabo
+s abertura de conta de estagiário | a usuário criado | a e-mail criado | a grupo da área adicionado | e entregar a senha pessoalmente
+s sistema legado não abre no win11 | a testei modo de compatibilidade | r abre mas fecha em seguida | a repassado pro desenvolvimento
+s teclado digitando sozinho | r tinha café derramado | a substituí o teclado | r ok
+s não consegue baixar o boleto | r pop-up bloqueado | a liberei o pop-up pro site | r baixou
+s usuário pede restauração de pasta | q lembra o dia que apagou | q qual o caminho da pasta | p resposta dele pra localizar a cópia
+s pasta restaurada incompleta | a refiz a restauração com a cópia de ontem | r agora tá completa | e ele conferir os arquivos principais
+s ligações caindo no ramal da cobrança | a atualizei o firmware do aparelho | r 3 ligações sem cair | p observar até amanhã
+s monitor piscando | r cabo mal encaixado | a encaixei direito | r parou
+s relatório vem zerado | r filtro de data errado | a corrigi o filtro junto com ela | r relatório veio certo
+s nova colaboradora sem crachá liberado | a cadastro enviado pra portaria | p portaria liberar | e levar documento com foto
+s teams não toca as chamadas | r dispositivo de áudio trocado | a selecionei o headset | r tocou no teste
+s vazamento em cima do rack | a desligamos o equipamento | a avisada a predial | r nenhum dano aparente | p laudo da predial
+s user bloqueado de novo | r celular antigo com a senha velha | a tirei a conta do celular | r não bloqueou mais
+s atualização travou em 35% | a deixei rodando a noite | r concluiu de madrugada | e reiniciar mais uma vez
+s internet lenta só no notebook dele | a reinstalada a placa wifi | r mesma lentidão | a trazer a máquina pro laboratório
+s não abre arquivo cad | r falta o visualizador | a instalado o visualizador | r abriu
+s pede desbloqueio do youtube | p depende do ok da segurança | e justificar o uso no chamado
+s pin do windows não funciona | a removi e recadastrei o pin | r funcionou
+s planilha compartilhada em conflito | r duas pessoas com cópia local | a unifiquei as versões | e todo mundo abrir pelo link novo
+s fila de chamados do sistema parada | a reprocessamos a fila | r 120 itens processados, 3 com erro | a analisar os 3 itens que sobraram
+s usuário sem acesso ao banco de dados | q acesso de leitura ou escrita | p aprovação do dba
+s telefone novo do gerente | a configurei e-mail e teams | a transferi os contatos | r tudo certo
+s wifi de visitante sem senha | a gerado novo código | r visitante conectou
+s app do banco não reconhece a digital | e cadastrar a digital de novo no aparelho | q o celular foi formatado
+s mensagem de disco com defeito | a rodei o diagnóstico | r confirmou falha física | a pedido o disco novo | p chegada do disco
+s erro na integração da folha | r arquivo com layout antigo | e rh mandar o arquivo no layout novo
+s gravação da reunião sumiu | r expirou depois de 60 dias | a recuperei da lixeira | r gravação disponível
+s pc não sai da tela da marca | r memória ram ruim | a tirei o pente com defeito | r iniciou com 8gb | p memória nova
+s pagamento não aparece no sistema | a consultei o log | r transação ficou presa | a reprocessei | r apareceu
+s cliente externo sem acesso ao portal | a reenviado o convite | p ele aceitar o convite
+s queda de energia derrubou o servidor | a subi os serviços um a um | r todos no ar às 9h40 | p teste do nobreak pela manutenção
+s senha do wifi não aceita | r teclado em outro idioma | a mudei pra português | r conectou
+s relógio do pc atrasado | r bateria da placa fraca | a troquei a bateria | r hora certa
+s impressão saindo borrada | q acontece com qualquer documento | q é a impressora do corredor ou da sala | e mandar foto da folha
+s solicita segundo monitor | r sem estoque | p compra em andamento | e aguardar nosso contato pra instalação
+s compartilhamento de tela com tela preta | a desliguei a aceleração de hardware | r voltou a mostrar
+s acesso do ex-funcionário ainda ativo | a desabilitei a conta | a retirei das listas | r sem login desde sexta
+s driver da placa não instala | a baixei do site do fabricante | r instalou de boa
+s dashboard desatualizado | r atualização agendada falhou | a rodei manual | r dados de hoje aparecendo | a corrigir o agendamento
+s usuária quer cancelar o chamado | r se resolveu sozinho | a encerrar sem ação
+s vídeo da câmera congelado | a reiniciei a câmera | r congela depois de 1 minuto | p fabricante enviar firmware
+s sistema deslogando a cada 5 min | q usa mais de uma aba aberta | q começou depois de alguma mudança
+s mapeamento de rede some ao reiniciar | a criei script de logon | r mapeou depois do reboot | p ele confirmar amanhã
+s botão de imprimir não aparece | r perfil sem a permissão | a permissão incluída | e sair e entrar de novo no sistema
+s mouse travando | a mudei de porta | r nada mudou | a dei outro mouse | r normal
+s chave de acesso perdida | a cancelei a chave antiga | a emitida outra | e assinar o termo de entrega
+s e-mails sumiram da caixa | r regra movendo pra outra pasta | a apaguei a regra | r e-mails voltaram pra entrada
+s programa não abre após atualização | a voltei a versão anterior | r abriu | p versão corrigida do fabricante
+s mais de 20 usuários sem internet | r switch do andar queimado | a trocamos por um reserva | r andar inteiro de volta | p garantia do switch
+s filial pede impressora nova | q quantas páginas por mês | q colorida ou preto e branco
+s notebook esquentando | a passei pasta térmica | r temperatura caiu pra 60 graus
+s não consegue assinar documento | r java antigo | a atualizei o java | r assinou
+s fechamento do mês travado | r registro bloqueado por outro usuário | a derrubei a sessão presa | r fechamento seguiu
+s tablet da recepção sem senha conhecida | a restaurei de fábrica | a reinstalei o app | r pronto pra uso
+s reclama de propaganda na tela | r extensão suspeita no navegador | a desinstalei a extensão | r sem propaganda
+s linha muda no pabx | a contatei a operadora | r rompimento de fibra na rua | p equipe de campo deles
+s usuário viajando sem acesso | q está em qual país | p liberação da segurança pro ip de fora
+s arquivo corrompido | a tentei reparar | r não deu | a busquei no backup | r versão de ontem ok
+s quer trocar o nome no e-mail | p documento do rh | e enviar a certidão pro rh
+s sala de treinamento, 10 máquinas pra preparar | a formatei 6 | a faltam 4, faço amanhã | r 6 prontas
+s token físico descarregado | p token novo com o banco | e usar o token do celular enquanto isso
+s bug na tela de cadastro | r campo cep não aceita traço | a reportei pro dev | p correção na próxima versão
+s lousa digital sem toque | a recalibrei | r toque ok
+s ar da sala de servidor parou | r 31 graus no rack | a ligamos o ventilador reserva | p manutenção do ar
+s webcam de cabeça pra baixo | a girei nas configurações | r ficou certa
+s access não abre o banco | r arquivo bloqueado por outra pessoa | e pedir pra colega fechar o arquivo
+s site interno com aviso de inseguro | r cadeia do certificado incompleta | a publiquei a cadeia certa | r aviso sumiu
+s contrato não sobe no sistema de documentos | r nome do arquivo com caractere especial | e renomear sem acento e tentar de novo
+s usuária sem microfone no notebook novo | a instalei o driver de áudio | r microfone captando | e testar numa chamada
+s compra de licença adobe | p orçamento do fornecedor | p centro de custo do gestor
+s pc demora 10 min pra ligar | a desabilitei programas na inicialização | r caiu pra 1 min
+s autenticador trocado de celular | a resetei o mfa | r qr code apareceu | e ler o qr code com o celular novo
+s janela do sistema fora da tela | a trouxe a janela com o teclado | r visível de novo
+s ficou sem acesso depois das férias | r conta expirada | a prorroguei até dezembro | r login feito
+s caixa compartilhada não aparece | a adicionei manual no outlook | p sincronizar, leva umas 2h
+s backup do celular antes da troca | e fazer o backup na nuvem hoje à noite | a amanhã faço a troca com ele
+s macro bloqueada | r arquivo veio da internet | a desbloqueei nas propriedades | r macro rodou
+s dados duplicados na importação | q importou o arquivo duas vezes | a removi as duplicidades | r base limpa
+s rede da sala de reunião instável | a mudei o canal do roteador | r sem quedas em 2 horas de teste
+s user diz que "sumiu tudo" | q o que exatamente sumiu | q estava no computador ou na rede
+s estação sem espaço pra atualizar | r pasta de logs com 60gb | a limpei os logs | r atualização começou | p terminar a atualização
+s atendimento presencial solicitado | a fui até a mesa | r usuário ausente | e informar um horário bom pra visita
+s chamado reaberto, voltou a travar | r mesmo sintoma de antes | a escalei pro nível 3 | p nível 3 dar posição
+s scanner com listra na imagem | a limpei o vidro | r listra sumiu
+s impressora sem papel a4 no sistema | a cadastrei o formato | r opção liberada
+s licença do antivírus acabando | p renovação com compras | a acompanhar com compras toda sexta
+s erro ao gerar pix | r banco com instabilidade | a avisamos a tesouraria | p banco normalizar
+s formulário não envia | q aparece alguma mensagem | e tentar pelo edge
+s equipamento pra devolução | a conferi os itens | r falta o carregador | e trazer o carregador
+s celular não pega o e-mail | r política exige senha no aparelho | e colocar senha de 6 dígitos no celular
+s relatório demora 40 min | a criei índice na tabela | r baixou pra 3 min
+s conta de serviço bloqueada | r senha expirada | a senha renovada no cofre | r robô rodando
+s usuária grávida pede apoio de pés | p ergonomia avaliar | a encaminhado pra segurança do trabalho
+s fone bluetooth não pareia | a excluí o dispositivo e pareei de novo | r pareou
+s documento preso na fila | a cancelei tudo e reiniciei o spooler | r fila zerada
+s tela azul 3x no dia | a coletei o dump | r aponta driver de rede | a atualizar o driver hoje à tarde
+s link da pesquisa quebrado | a corrigido o endereço | r link abre
+s transferência de arquivo grande | q qual o tamanho total | a criei pasta temporária | e subir os arquivos até sexta
+s curso online bloqueado | a pedi liberação pro proxy | p liberação sai em 1 dia útil
+s cadastro de digital na catraca | r leitor sujo | a limpei o leitor | r leu na segunda tentativa
+s migração da caixa postal | a iniciei a migração | r 70% até agora | p terminar o restante
+s suporte pra evento no auditório | a montei som e projetor | r testado, funcionando | a desmontar após as 17h
+s mudança de layout do setor | p planta aprovada | q quantos pontos de rede a mais
+s vírus detectado em pendrive | a formatado o pendrive | r limpo | e não usar pendrive pessoal
+s fornecedor não acessa o ambiente de teste | r ip dele mudou | a cadastrei o ip novo | r conectou | p validação do fornecedor
+s bateria do notebook estufada | a recolhi o equipamento | a entreguei um reserva | p peça na garantia
+s acesso ao cofre de senhas | p gestor autorizar | q vai precisar de quais senhas
+s aviso de memória insuficiente | r 40 abas abertas | a expliquei o motivo | e fechar as abas que não usa
+s usuária quer o office em inglês | a instalei o pacote de idioma | r mudou depois de reabrir
+s impressora em rede sumiu | r trocou de ip | a fixei o ip | a readicionei nas máquinas | r imprimindo em todas
+s sem áudio na gravação das ligações | r serviço parado desde ontem | a iniciei o serviço | r gravando | a avaliar se dá pra recuperar as de ontem
+s pedido urgente de notebook pra viagem | a preparei um reserva | r entregue às 15h | e devolver até dia 10
+s serviço do antivírus parado | a serviço reiniciado | r não parou mais | p acompanhar uns dois dias
+s perfil corrompido | a perfil novo criado | a arquivos copiados | r abriu limpo
+s roteador da filial travando | a reset feito no roteador | r não trava desde cedo | p observar até quinta
+s contato do rh sobre estagiário novo | a conta criada | a crachá pedido | p crachá ficar pronto
+s obs: usuária cobre as férias da colega | a acesso temporário dado | r acessou | p retirar o acesso no fim do mês
+s regra do firewall bloqueando o site | a exceção criada | r site abriu
+s computador novo do setor fiscal | a imagem aplicada | a programas instalados | e retirar o equipamento no suporte
+s usuário informou que o erro voltou | r ela disse que caiu outra vez | a chamado reaberto | p posição do fabricante
+s gerente disse que o painel está errado | r ele falou que os números bateram depois | a filtro ajustado
+s sistema fora do ar de manhã | r problema não aconteceu mais | r nenhuma queda desde as 10h | p monitorar até amanhã
+s backup externo | a cópia feita | a mídia guardada no cofre | r cópia conferida, sem erro
+s impressora da expedição | a toner trocado | a teste de página feito | r página saiu perfeita
+s ramal mudo | a cabo refeito | r com linha
+s usuário novo no comercial | a acessos liberados | a grupo incluído | e fazer o primeiro login na rede interna
+s login do portal de férias | a reset enviado | p usuário testar | e avisar se não chegar o e-mail
+s tela do caixa trava | a limpeza de cache feita | r não ocorre mais | e abrir chamado se voltar
+s rede sem fio caindo no 3º andar | r o problema segue | a antena trocada | r agora firme | p acompanhar a semana
+s queda do link principal | r o tráfego foi pro link reserva | a operadora acionada | p previsão da operadora
+s servidor de impressão | a reboot agendado pra hoje à noite | p aprovação da janela
+s erro ao salvar pedido | r o erro não apareceu no meu teste | q qual o número do pedido | e tentar de novo e mandar o print
+s demanda da diretoria | a sala preparada | a link da reunião testado | r tudo pronto
+s usuária relata que o som picota | a driver atualizado | r ela disse que melhorou | p confirmação final dela
+s máquina sem domínio | a máquina colocada no domínio | r login de rede ok
+s troca de senha obrigatória | a política explicada | e trocar a senha até sexta | e usar no mínimo 12 letras
+s planilha lenta | r fórmulas demais | a fórmulas trocadas por valores | r abre rápido
+s alerta de espaço no servidor | a logs antigos apagados | r 30% livre | p gestor aprovar a compra de disco
+s a usuária informou que o sistema de compras apresenta lentidão | a reiniciamos o serviço no servidor | r o desempenho melhorou, mas ainda oscila à tarde | p aguardamos o parecer da equipe de infraestrutura
+s o colaborador relatou falha ao abrir o módulo financeiro | a foi reinstalado o componente do módulo | r o módulo ainda não abre corretamente | p aguardamos a liberação da nova versão pelo fabricante
+s a área de cobrança solicitou uma nova pasta | a foi criada a pasta e aplicada a permissão | e pedimos que a gestora confira quem deve ter acesso | p aguardamos a lista de pessoas
+s o equipamento não está ligando | a verificamos a tomada e o cabo | r não foi encontrado defeito na tomada | e solicita-se que o usuário traga o equipamento
+s o aplicativo não está abrindo no tablet | e verifique se há atualização disponível na loja | e precisa liberar espaço no aparelho | q você consegue abrir outros aplicativos
+s usuário relata que o ramal não está tocando | a já foi testado com outro aparelho | r o problema está no ponto da parede | p aguardar visita do eletricista
+s não está sendo possível emitir o boleto | r o serviço do banco está indisponível | p não há previsão de retorno | p aguardamos o banco
+s a impressora não está sendo reconhecida | a configurar a porta novamente | a atualizar o driver depois do almoço | e usuário deve testar no fim do dia
+s o portal apresenta erro ao salvar | r o fornecedor confirmou que existe uma falha | p não houve retorno sobre o prazo | e pedimos para usar o formulário antigo por enquanto
+s chegou pedido de acesso remoto | p necessário o aceite do gestor | p aguardamos a aprovação para liberar o acesso | e o gestor deve responder pelo portal
+s o usuário comentou que o arquivo está bloqueado | a verificamos quem está com o arquivo aberto | r foi identificado que outra pessoa está editando | e peça ao colega para fechar o arquivo
+s falha na sincronização do calendário | a tentamos remover e incluir a conta | r não foi possível concluir a sincronização | a vamos abrir chamado com o fabricante | p aguardamos resposta deles
+s computador com aviso de vírus | a executamos a verificação completa | r nenhuma ameaça foi encontrada | e evite abrir anexos desconhecidos | e confirme se o aviso apareceu de novo
+s o relatório está com valores divergentes | a comparamos com a base de dados | r os valores do dia 10 estão duplicados | p dependemos da correção pela contabilidade
+s o técnico foi até a unidade | r ele encontrou o cabo danificado | r segundo ele, a porta do switch também está com defeito | p aguardando a peça chegar
+s a reunião está sem áudio para os participantes | a orientamos a trocar o dispositivo de saída | r o áudio foi restabelecido | e mantenha o aplicativo atualizado
+s solicitação de troca de equipamento | r o modelo solicitado não está disponível | p aguardar a reposição do estoque | a avisaremos quando chegar
+s o acesso foi negado ao abrir o painel | r parece ser falta de permissão no grupo | a solicitamos a inclusão ao administrador | p não recebemos resposta do administrador
+s telefone corporativo sem sinal | e reinicie o aparelho e teste em outro local | e informe o modelo do aparelho | q o chip foi trocado
+s conta de e-mail bloqueada por tentativas | a desbloqueamos a conta | r a conta está ativa | e precisa cadastrar uma nova senha | e guarde a senha em local seguro
