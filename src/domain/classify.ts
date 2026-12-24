@@ -17,6 +17,10 @@ export interface ClassifiedContext {
   observedResult?: string;
   pendingItem?: string;
   expectedAction?: string;
+  /** Pendência ou ação esperada já escrita como pedido ao usuário ou como espera por outra parte (estilo natural). */
+  pendingRequest?: string;
+  pendingWait?: string;
+  expectedRequest?: string;
   /** Prazo explícito informado pelo analista. */
   deadline?: string;
   notes?: string;

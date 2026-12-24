@@ -1,10 +1,12 @@
 import { DEFAULT_PROFILE } from '../config/language-profile';
 import { ENGINE_ID, MAX_FIELD_CHARS, MAX_LIST_ITEMS, MAX_TOTAL_CHARS, TEMPLATES_VERSION } from '../config/limits';
-import { resolveTemplates } from '../config/templates';
+import { LABEL_OVERRIDES, resolveTemplates } from '../config/templates';
 import { classifyContext } from './classify';
+import type { ClassifiedContext } from './classify';
 import { normalizeContext, totalChars } from './normalize';
 import { buildPlan, isNaturalStyle } from './planner';
 import { checkPolicy } from './policy';
+import { expectedAsRequest, pendingAsRequest, pendingFromOther } from './request-voice';
 import { dedupeWarnings, scoreQuality, sortWarnings } from './quality';
 import { renderPlan } from './renderer';
 import { findingsToWarnings, reviewText } from './review';
@@ -17,6 +19,7 @@ import type {
   ContextField,
   GenerationInput,
   GenerationResult,
+  GenerationSettings,
   LanguageProfile,
   SensitiveFinding,
   TicketContext,
@@ -62,6 +65,25 @@ function oversize(context: TicketContext): string | null {
     }
   }
   return null;
+}
+
+/** Escreve pendência e ação esperada como pedido ou espera, só onde o tipo não dá outro sentido a esses campos. */
+function applyRequestVoice(settings: GenerationSettings, c: ClassifiedContext, changes: VoiceChange[]): void {
+  const overrides = LABEL_OVERRIDES[settings.type] ?? {};
+  const toUser = settings.recipient === 'user';
+  if (c.pendingItem && !overrides.pending) {
+    const request = toUser ? pendingAsRequest(c.pendingItem) : undefined;
+    const wait = request ? undefined : pendingFromOther(c.pendingItem);
+    c.pendingRequest = request?.text;
+    c.pendingWait = wait?.text;
+    const change = (request ?? wait)?.change;
+    if (change) changes.push(change);
+  }
+  if (c.expectedAction && toUser && !overrides.expected_action) {
+    const request = expectedAsRequest(c.expectedAction);
+    c.expectedRequest = request?.text;
+    if (request) changes.push(request.change);
+  }
 }
 
 /**
@@ -168,6 +190,7 @@ export function generate(
         if (value) classified[key] = toUser(value);
       }
     }
+    applyRequestVoice(settings, classified, voiceChanges);
   }
   const plan = buildPlan(settings, classified, profile, resolveTemplates(profile.templates));
   const text = renderPlan(plan);

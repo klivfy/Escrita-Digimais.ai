@@ -21,6 +21,7 @@ Limite estrutural: um motor de templates só reorganiza. Naturalidade plena exig
 - **Frases de ligação** no lugar dos rótulos secos, com duas variações cada.
 - **Saudação com primeiro nome** (campo opcional, validado, varrido por dados sensíveis, nunca gravado).
 - Respeita o perfil da organização: rótulos próprios, saudação própria e textos obrigatórios desligam ou preservam o que foi definido.
+- **Pendência como mensagem** (1.0.0.10): "Usuário enviar print do erro" sai como "Para continuar, precisamos que você envie o print do erro", e "Fornecedor trocar cartucho" como "Ainda falta o fornecedor trocar cartucho". Listas fechadas em `src/config/request-lists.ts`; forma desconhecida não é alterada.
 - Notas técnicas e destinatários técnicos não mudam.
 
 ## 3. Sobre o "micro modelo de IA que aprende no dia a dia"

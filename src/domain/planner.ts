@@ -1,5 +1,6 @@
 import { BLUEPRINTS, RECORD_SKIPPED, includedAt, isRecordStyle } from '../config/blueprints';
 import type { SectionKind } from '../config/blueprints';
+import { REQUEST_LEADS, SECOND_REQUEST_LEAD, WAITING_LEADS } from '../config/request-lists';
 import { FIXED_PHRASES, FIXED_PHRASES_TO_USER, FLOW_LEADS, LABEL_OVERRIDES, LEAD_SIZE, NATURAL_EXPECTED_ACTION, NATURAL_LEADS, OTHER_PARTY_LABEL, UNCONFIRMED_CLOSURE_OPENINGS } from '../config/templates';
 import type { ResolvedTemplates } from '../config/templates';
 import type { ClassifiedContext } from './classify';
@@ -237,6 +238,8 @@ export function buildPlan(
       case 'result':
         return c.observedResult ? { text: sentence(c.observedResult) } : undefined;
       case 'pending':
+        if (c.pendingRequest) return { text: `${pick(REQUEST_LEADS, leadVariant) ?? ''}${c.pendingRequest}.`, flowing: true };
+        if (c.pendingWait) return { text: `${pick(WAITING_LEADS, leadVariant) ?? ''}${c.pendingWait}.`, flowing: true };
         return c.pendingItem ? { text: sentence(c.pendingItem) } : undefined;
       case 'depends_on':
         // Ao escrever para o próprio usuário, "Pendente com: usuário" soa estranho; "O que precisamos de você" já diz isso.
@@ -252,6 +255,11 @@ export function buildPlan(
         return t ? { text: t } : undefined;
       }
       case 'expected_action':
+        if (c.expectedRequest) {
+          if (c.expectedRequest === c.pendingRequest) return undefined;
+          const lead = c.pendingRequest ? SECOND_REQUEST_LEAD : (pick(REQUEST_LEADS, leadVariant) ?? '');
+          return { text: `${lead}${c.expectedRequest}.`, flowing: true };
+        }
         return c.expectedAction ? { text: sentence(c.expectedAction) } : undefined;
       case 'deadline':
         return c.deadline ? { text: stripTerminalPunctuation(c.deadline) } : undefined;

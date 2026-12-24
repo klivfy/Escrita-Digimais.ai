@@ -15,12 +15,12 @@ Gerado por `src/tests/naturalness.test.ts` (rode `UPDATE_NATURALNESS=1 npx vites
 | vpn-andamento | 0.637 | 0.504 | 3/5 | 0/2 | 7.1/6.6 | 1.31 |
 | outlook-confirmacao | 0.604 | 0.542 | 2/3 | 0/0 | 7.3/6.4 | 1.53 |
 | planilha-informacoes | 0.688 | 0.677 | 2/2 | 0/0 | 6.6/7.2 | 1.33 |
-| arquivo-pendencia | 0.658 | 0.597 | 2/3 | 0/0 | 5.9/6 | 1.62 |
+| arquivo-pendencia | 0.632 | 0.597 | 1/3 | 0/0 | 5.9/6 | 1.62 |
 | impressora-encerramento | 0.725 | 0.725 | 1/2 | 0/1 | 6/6.8 | 1.13 |
 | software-aprovacao | 0.673 | 0.673 | 3/3 | 0/0 | 8/8 | 1.24 |
 | armazenamento-encaminhamento | 0.69 | 0.612 | 1/1 | 0/0 | 5.8/6.7 | 1.21 |
 | pasta-sem-retorno | 0.739 | 0.731 | 1/1 | 0/0 | 6.4/6.8 | 1.12 |
-| **Média** | **0.677** | **0.633** | 1.875/2.5 | 0/0.375 | 6.637/6.813 | 1.311 |
+| **Média** | **0.674** | **0.633** | 1.75/2.5 | 0/0.375 | 6.637/6.813 | 1.311 |
 
 ## Casos reais (fora do repositório)
 O repositório é público: **nunca** commite chamados reais. Para medir com casos reais, crie na raiz do projeto o arquivo `casos-reais.local.json` (ignorado pelo Git) e rode `CASOS_REAIS=1 npx vitest run src/tests/naturalness.test.ts`. Será criado `casos-reais.relatorio.local.md` (também ignorado) com texto gerado e texto humano lado a lado.
@@ -152,7 +152,7 @@ Olá, Carlos,
 
 O atendimento permanece pendente. Seguem os detalhes.
 
-O que ainda está pendente: Aguardando o envio da planilha corrigida. O que precisamos de você: Enviar o arquivo atualizado.
+O que ainda está pendente: Aguardando o envio da planilha corrigida. Para continuar, precisamos que você envie o arquivo atualizado.
 
 Aguardamos a conclusão do item acima para seguirmos com o atendimento.
 
