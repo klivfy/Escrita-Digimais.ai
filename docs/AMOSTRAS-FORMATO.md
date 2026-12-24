@@ -52,7 +52,7 @@ Olá,
 
 O atendimento permanece pendente. Seguem os detalhes.
 
-O que ainda está pendente: Envio da planilha corrigida por você. O que precisamos de você: Enviar o arquivo atualizado.
+O que ainda está pendente: Envio da planilha corrigida por você. Para continuar, precisamos que você envie o arquivo atualizado.
 
 Aguardamos a conclusão do item acima para seguirmos com o atendimento.
 
