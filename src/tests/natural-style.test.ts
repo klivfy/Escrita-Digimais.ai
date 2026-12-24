@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { profileWith, codes, gen } from './helpers';
-import { ARTICLE_VERBS, PARTICIPLE_OPENERS, PAST_FIRST_PERSON } from '../config/voice-lists';
-import { addArticles, dedupeChanges, startsWithTeamVerb, toTeamVoice } from '../domain/voice';
+import { ACTION_NOUNS, ARTICLE_VERBS, PARTICIPLE_OPENERS, PAST_FIRST_PERSON } from '../config/voice-lists';
+import { actionToTeam, addArticles, dedupeChanges, startsWithTeamVerb, toTeamVoice } from '../domain/voice';
 import { greetingName } from '../domain/planner';
 
 describe('voz da equipe (lista fechada)', () => {
@@ -37,8 +37,26 @@ describe('voz da equipe (lista fechada)', () => {
     ]) expect(addArticles(text)).toEqual({ text, changes: [] });
   });
 
+  it('ação anotada sem verbo vai para a voz da equipe', () => {
+    for (const [from, to] of [
+      ['Driver atualizado', 'Atualizamos o driver'], ['senha redefinida', 'redefinimos a senha'],
+      ['Toner solicitado', 'Solicitamos o toner'], ['Driver atualizado no notebook', 'Atualizamos o driver no notebook'],
+      ['Troca da fonte', 'Trocamos a fonte'], ['substituição do mouse.', 'substituímos o mouse.'],
+      ['Reinstalação do cliente de VPN', 'Reinstalação do cliente de VPN'], ['Atualização do driver de som', 'Atualizamos o driver de som'],
+    ]) expect(actionToTeam(from as string).text).toBe(to);
+  });
+
+  it.each([
+    'Senha redefinida pelo usuário', 'Driver atualizado falhou', 'Teste do usuário', 'Troca da fonte não resolveu',
+    'Instalação do driver de rede pendente', 'Solicitação enviada ao time', 'Usuário orientado', 'Troca de senha',
+    'Atualização do sistema falhou', 'Driver atualizado, mas sem som',
+  ])('não vira ação da equipe: %s', (text) => {
+    expect(actionToTeam(text)).toEqual({ text, changes: [] });
+  });
+
   it('toda forma da equipe nas listas termina em -mos e respeita a grafia', () => {
     const team = [...Object.values(PAST_FIRST_PERSON), ...Object.values(PARTICIPLE_OPENERS)];
+    expect(Object.values(ACTION_NOUNS).filter((v) => !team.includes(v))).toEqual([]);
     expect(ARTICLE_VERBS.filter((v) => !team.includes(v))).toEqual([]);
     for (const form of team) {
       expect(form).toMatch(/[aeií]mos$/u);
@@ -109,8 +127,8 @@ describe('estilo natural', () => {
   });
 
   it('cai na lista numerada quando alguma ação não começa com verbo reconhecido', () => {
-    const r = gen('progress_update', { ...ctx, actions: ['resetei a senha', 'Limpeza do cache'] });
-    expect(r.text).toMatch(/\n1\. Resetamos a senha\.\n2\. Limpeza do cache\./);
+    const r = gen('progress_update', { ...ctx, actions: ['resetei a senha', 'Ajuste do cache'] });
+    expect(r.text).toMatch(/\n1\. Resetamos a senha\.\n2\. Ajuste do cache\./);
   });
 
   it('mais de três ações viram lista', () => {

@@ -5,7 +5,7 @@
  * exatamente o que mudou para que a alteração nunca seja silenciosa.
  */
 
-import { ARTICLE_NOUNS, ARTICLE_VERBS, FUTURE_FIRST_PERSON, NO_ARTICLE_NOUNS, NOUNS, PARTICIPLE_OPENERS, PAST_FIRST_PERSON, POSSESSIVES } from '../config/voice-lists';
+import { ACTION_NOUNS, ARTICLE_NOUNS, ARTICLE_VERBS, FUTURE_FIRST_PERSON, NO_ARTICLE_NOUNS, NOUNS, PARTICIPLE_OPENERS, PAST_FIRST_PERSON, POSSESSIVES } from '../config/voice-lists';
 import type { Gender, NounInfo } from '../config/voice-lists';
 
 /** Particípios também no feminino e no plural ("Validadas as permissões"), sem alterar a lista de configuração. */
@@ -116,6 +116,47 @@ export function withArticle(rest: string): string {
   const info = noun ? (nounOf(noun) ?? (Object.prototype.hasOwnProperty.call(ARTICLE_NOUNS, key) ? ARTICLE_NOUNS[key] : undefined)) : undefined;
   if (!noun || !info || info.plural || NO_ARTICLE_NOUNS.includes(key)) return rest;
   return ` ${info.gender === 'm' ? 'o' : 'a'}${rest}`;
+}
+
+const articleNoun = (word: string): NounInfo | undefined => {
+  const key = strip(word);
+  if (NO_ARTICLE_NOUNS.includes(key)) return undefined;
+  return nounOf(word) ?? (Object.prototype.hasOwnProperty.call(ARTICLE_NOUNS, key) ? ARTICLE_NOUNS[key] : undefined);
+};
+
+/** Até dois complementos de uma palavra ("de som", "no servidor"). Qualquer outra continuação pode mudar o sentido. */
+const SHORT_REST = /^(?:\s+(?:de|do|da|no|na)\s+\p{L}+){0,2}[.!]?$/u;
+const NOUN_THEN_PARTICIPLE = /^(\p{L}+)\s+(\p{L}+)([.!]?|\s+(?:no|na|com)\s+[^.!?;,]+[.!]?)$/u;
+const ACTION_THEN_NOUN = /^(\p{L}+)\s+(d[oa])\s+(\p{L}+)(.*)$/u;
+
+/**
+ * Ação feita anotada sem verbo: "Driver atualizado" e "Atualização do driver" viram "Atualizamos o driver". Vale só
+ * para a frase inteira nesses formatos, com palavras das listas e sem autor dito.
+ */
+export function actionToTeam(text: string): VoiceResult {
+  const same: VoiceResult = { text, changes: [] };
+  if (HAS_AGENT.test(text)) return same;
+  const done = (from: string, to: string, rest: string): VoiceResult => {
+    const sentence = matchCase(text, to);
+    return { text: `${sentence}${rest}`, changes: [{ from, to }] };
+  };
+
+  const passive = NOUN_THEN_PARTICIPLE.exec(text);
+  if (passive) {
+    const [, noun = '', participle = '', rest = ''] = passive;
+    const info = articleNoun(noun);
+    const verb = lookup(PARTICIPLES, participle);
+    if (info && verb) return done(`${noun} ${participle}`, `${verb} ${info.gender === 'm' ? 'o' : 'a'} ${noun.toLocaleLowerCase('pt-BR')}`, rest);
+  }
+
+  const nominal = ACTION_THEN_NOUN.exec(text);
+  if (nominal) {
+    const [, action = '', of = '', noun = '', rest = ''] = nominal;
+    const verb = ACTION_NOUNS[strip(action)];
+    const info = articleNoun(noun);
+    if (verb && info && SHORT_REST.test(rest)) return done(`${action} ${of} ${noun}`, `${verb} ${of.charAt(1)} ${noun}`, rest);
+  }
+  return same;
 }
 
 const ARTICLE_VERB = new RegExp(`(?<!\\p{L})(${ARTICLE_VERBS.join('|')})(?=\\s+(\\p{L}+))`, 'giu');
