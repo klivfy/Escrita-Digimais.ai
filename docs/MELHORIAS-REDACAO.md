@@ -24,6 +24,7 @@ Limite estrutural: um motor de templates só reorganiza. Naturalidade plena exig
 - **Pendência como mensagem** (1.0.0.10): "Usuário enviar print do erro" sai como "Para continuar, precisamos que você envie o print do erro", e "Fornecedor trocar cartucho" como "Ainda falta o fornecedor trocar cartucho". Listas fechadas em `src/config/request-lists.ts`; forma desconhecida não é alterada.
 - **Mais verbos na voz da equipe** (1.0.0.11): "selecionei", "incluí", "Incluído" e outros verbos comuns passam a ser reconhecidos. Particípio com o autor dito ("Removido pelo usuário") fica como está.
 - **Nomes de produto e siglas** (1.0.0.12): "outlook", "teams", "vpn" e outros nomes de uma lista fechada saem com a grafia certa. Arquivo, endereço, host e trecho entre aspas não são tocados.
+- **Artigo depois do verbo** (1.0.0.13): "atualizei driver de som" sai como "atualizamos o driver de som". Só com verbos e substantivos de listas fechadas; "criamos conta" e "abrimos chamado" ficam sem artigo, porque ele mudaria o sentido.
 - Notas técnicas e destinatários técnicos não mudam.
 
 ## 3. Sobre o "micro modelo de IA que aprende no dia a dia"

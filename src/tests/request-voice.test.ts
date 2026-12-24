@@ -35,9 +35,11 @@ describe('pendência do próprio usuário vira pedido', () => {
 
 describe('pendência de outra parte vira espera', () => {
   it.each([
-    ['fornecedor trocar cartucho', 'o fornecedor trocar cartucho'],
+    ['fornecedor trocar cartucho', 'o fornecedor trocar o cartucho'],
     ['aguardando a operadora liberar acesso', 'a operadora liberar acesso'],
+    ['equipe de redes liberar porta', 'a equipe de redes liberar a porta'],
     ['equipe de redes liberar a porta', 'a equipe de redes liberar a porta'],
+    ['Time do ERP corrigir cadastro', 'o time do ERP corrigir o cadastro'],
     ['Time do ERP corrigir o cadastro', 'o time do ERP corrigir o cadastro'],
   ])('%s', (input, expected) => {
     expect(pendingFromOther(input)?.text).toBe(expected);

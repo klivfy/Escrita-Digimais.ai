@@ -1,6 +1,6 @@
-import { NOUNS } from '../config/voice-lists';
-import { NO_ARTICLE_NOUNS, REQUEST_VERBS, RESPONSIBLE_PARTIES } from '../config/request-lists';
-import { stripAccents, stripTerminalPunctuation } from './text-utils';
+import { REQUEST_VERBS, RESPONSIBLE_PARTIES } from '../config/request-lists';
+import { stripTerminalPunctuation } from './text-utils';
+import { withArticle } from './voice';
 import type { VoiceChange } from './voice';
 
 /**
@@ -28,16 +28,6 @@ const requestVerb = (word: string): string | undefined => {
   const key = word.toLocaleLowerCase('pt-BR');
   return Object.prototype.hasOwnProperty.call(REQUEST_VERBS, key) ? REQUEST_VERBS[key] : undefined;
 };
-
-/** "print do erro" vira "o print do erro" quando o substantivo conhecido vem logo depois do verbo. */
-function withArticle(rest: string): string {
-  const noun = /^\s+(\p{L}+)/u.exec(rest)?.[1];
-  if (!noun) return rest;
-  const key = stripAccents(noun).toLocaleLowerCase('pt-BR');
-  const info = Object.prototype.hasOwnProperty.call(NOUNS, key) ? NOUNS[key] : undefined;
-  if (!info || info.plural || NO_ARTICLE_NOUNS.includes(key)) return rest;
-  return ` ${info.gender === 'm' ? 'o' : 'a'}${rest}`;
-}
 
 interface Verb {
   negation: string;

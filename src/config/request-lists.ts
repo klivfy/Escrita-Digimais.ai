@@ -21,9 +21,6 @@ export const RESPONSIBLE_PARTIES: Record<string, 'o' | 'a'> = {
   fornecedor: 'o', fornecedora: 'a', fabricante: 'o', gestor: 'o', gestora: 'a', operadora: 'a', 'assistência técnica': 'a',
 };
 
-/** Substantivos da lista de voz que soam mal com artigo definido logo depois do verbo ("envie email para..."). */
-export const NO_ARTICLE_NOUNS: readonly string[] = ['email', 'contato', 'retorno', 'acesso', 'usuario'];
-
 /** Uma redação por variação; o tamanho acompanha `LEAD_SIZE`. */
 export const REQUEST_LEADS = [
   'Para continuar, precisamos que você ', 'Para avançarmos, precisamos que você ',

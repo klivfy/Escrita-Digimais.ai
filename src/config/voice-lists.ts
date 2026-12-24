@@ -75,3 +75,46 @@ export const NOUNS: Record<string, NounInfo> = {
   permissoes: { gender: 'f', plural: true }, contas: { gender: 'f', plural: true }, senhas: { gender: 'f', plural: true },
   informacoes: { gender: 'f', plural: true }, respostas: { gender: 'f', plural: true },
 };
+
+/**
+ * Substantivos que só recebem artigo. Ficam fora de `NOUNS` porque lá também viram "seu/sua": "fila do usuário" não é
+ * "sua fila".
+ */
+export const ARTICLE_NOUNS: Record<string, NounInfo> = {
+  driver: { gender: 'm', plural: false }, cache: { gender: 'm', plural: false },
+  servico: { gender: 'm', plural: false }, servidor: { gender: 'm', plural: false },
+  sistema: { gender: 'm', plural: false }, aplicativo: { gender: 'm', plural: false },
+  navegador: { gender: 'm', plural: false }, monitor: { gender: 'm', plural: false },
+  teclado: { gender: 'm', plural: false }, mouse: { gender: 'm', plural: false },
+  cabo: { gender: 'm', plural: false }, headset: { gender: 'm', plural: false },
+  cartucho: { gender: 'm', plural: false }, toner: { gender: 'm', plural: false },
+  disco: { gender: 'm', plural: false }, certificado: { gender: 'm', plural: false },
+  ramal: { gender: 'm', plural: false }, antivirus: { gender: 'm', plural: false },
+  software: { gender: 'm', plural: false }, programa: { gender: 'm', plural: false },
+  uso: { gender: 'm', plural: false }, roteador: { gender: 'm', plural: false },
+  modem: { gender: 'm', plural: false }, carregador: { gender: 'm', plural: false },
+  adaptador: { gender: 'm', plural: false },
+  rede: { gender: 'f', plural: false }, porta: { gender: 'f', plural: false }, placa: { gender: 'f', plural: false },
+  fonte: { gender: 'f', plural: false }, bateria: { gender: 'f', plural: false },
+  licenca: { gender: 'f', plural: false }, pasta: { gender: 'f', plural: false },
+  regra: { gender: 'f', plural: false }, assinatura: { gender: 'f', plural: false },
+  versao: { gender: 'f', plural: false }, fila: { gender: 'f', plural: false }, tela: { gender: 'f', plural: false },
+  memoria: { gender: 'f', plural: false }, instalacao: { gender: 'f', plural: false },
+  configuracao: { gender: 'f', plural: false }, sessao: { gender: 'f', plural: false },
+  webcam: { gender: 'f', plural: false }, camera: { gender: 'f', plural: false },
+};
+
+/** Substantivos das listas acima que soam mal com artigo definido logo depois do verbo ("envie email para..."). */
+export const NO_ARTICLE_NOUNS: readonly string[] = ['email', 'contato', 'retorno', 'acesso', 'usuario'];
+
+/**
+ * Verbos que agem sobre algo que já existe, por isso aceitam o artigo definido ("atualizamos o driver"). Criar, abrir,
+ * gerar, pedir e fazer ficam de fora: ali o artigo mudaria o sentido ("criamos conta", "abrimos chamado").
+ */
+export const ARTICLE_VERBS: readonly string[] = [
+  'resetamos', 'reinstalamos', 'instalamos', 'desinstalamos', 'atualizamos', 'configuramos', 'reconfiguramos',
+  'limpamos', 'reiniciamos', 'trocamos', 'substituímos', 'validamos', 'verificamos', 'conferimos', 'reparamos',
+  'corrigimos', 'restauramos', 'redefinimos', 'habilitamos', 'desabilitamos', 'ativamos', 'desativamos', 'reativamos',
+  'bloqueamos', 'desbloqueamos', 'ajustamos', 'removemos', 'retiramos', 'testamos', 'selecionamos', 'sincronizamos',
+  'formatamos', 'renovamos', 'liberamos', 'ligamos', 'desligamos', 'recriamos', 'alteramos', 'analisamos',
+];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { profileWith, codes, gen } from './helpers';
-import { PARTICIPLE_OPENERS, PAST_FIRST_PERSON } from '../config/voice-lists';
-import { dedupeChanges, startsWithTeamVerb, toTeamVoice } from '../domain/voice';
+import { ARTICLE_VERBS, PARTICIPLE_OPENERS, PAST_FIRST_PERSON } from '../config/voice-lists';
+import { addArticles, dedupeChanges, startsWithTeamVerb, toTeamVoice } from '../domain/voice';
 import { greetingName } from '../domain/planner';
 
 describe('voz da equipe (lista fechada)', () => {
@@ -27,8 +27,20 @@ describe('voz da equipe (lista fechada)', () => {
     expect(toTeamVoice('a regra inclui a pasta').changes).toEqual([]);
   });
 
+  it('põe o artigo que falta entre verbo e substantivo conhecidos', () => {
+    expect(addArticles('atualizamos driver de som').text).toBe('atualizamos o driver de som');
+    expect(addArticles('Resetamos senha AD e limpamos cache').text).toBe('Resetamos a senha AD e limpamos o cache');
+    expect(addArticles('substituímos licença vencida').text).toBe('substituímos a licença vencida');
+    for (const text of [
+      'atualizamos o driver', 'atualizamos drivers', 'criamos conta no portal', 'abrimos chamado no fornecedor',
+      'liberamos acesso à pasta', 'verificamos que a rede caiu', 'reiniciamos servidor-01', 'trocamos seu mouse',
+    ]) expect(addArticles(text)).toEqual({ text, changes: [] });
+  });
+
   it('toda forma da equipe nas listas termina em -mos e respeita a grafia', () => {
-    for (const form of [...Object.values(PAST_FIRST_PERSON), ...Object.values(PARTICIPLE_OPENERS)]) {
+    const team = [...Object.values(PAST_FIRST_PERSON), ...Object.values(PARTICIPLE_OPENERS)];
+    expect(ARTICLE_VERBS.filter((v) => !team.includes(v))).toEqual([]);
+    for (const form of team) {
       expect(form).toMatch(/[aeií]mos$/u);
       expect(form).not.toMatch(/(?:gu|qu|ç)[ae]mos$/u);
     }
@@ -71,7 +83,7 @@ describe('estilo natural', () => {
   it('fala em nome da equipe, em frases corridas, e avisa do ajuste', () => {
     const r = gen('progress_update', ctx, { techLevel: 'simple' });
     expect(r.blocked).toBe(false);
-    expect(r.text).toContain('Até aqui, resetamos a senha no AD e testamos conexão com a sua conta.');
+    expect(r.text).toContain('Até aqui, resetamos a senha no AD e testamos a conexão com a sua conta.');
     expect(r.text).toContain('Em seguida, vamos validar com você amanhã.');
     expect(r.text).toContain('nosso teste');
     expect(r.text).not.toMatch(/\bresetei\b|\bmeu\b/i);
