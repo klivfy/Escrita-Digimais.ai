@@ -83,18 +83,14 @@ Equipe de Service Desk
 
 ## 5. Comunicar andamento (`progress_update`)
 
-Destinatário: user. Alertas: nenhum.
+Destinatário: user. Alertas: `voice_adjusted`.
 
 ```text
 Olá,
 
 Passamos para informar o andamento do seu chamado.
 
-Resumo da situação: Lentidão ao abrir o sistema.
-
-O que já fizemos: Limpeza do cache do navegador.
-
-O que observamos: A lentidão diminuiu parcialmente.
+Resumo da situação: Lentidão ao abrir o sistema. Até aqui, limpamos o cache do navegador. O que observamos: A lentidão diminuiu parcialmente.
 
 O que ainda está pendente: Acompanhar o comportamento por dois dias.
 

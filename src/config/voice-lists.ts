@@ -121,3 +121,13 @@ export const ARTICLE_VERBS: readonly string[] = [
   'formatamos', 'renovamos', 'liberamos', 'ligamos', 'desligamos', 'recriamos', 'alteramos', 'analisamos',
   'checamos', 'rodamos', 'coletamos',
 ];
+
+/**
+ * Ação anotada como substantivo ("Troca da fonte") e o verbo da equipe correspondente ("Trocamos a fonte"). Só vale no
+ * campo de ações feitas, seguida de "do" ou "da" e de um substantivo das listas.
+ */
+export const ACTION_NOUNS: Record<string, string> = {
+  troca: 'trocamos', substituicao: 'substituímos', instalacao: 'instalamos', reinstalacao: 'reinstalamos',
+  limpeza: 'limpamos', teste: 'testamos', atualizacao: 'atualizamos', configuracao: 'configuramos',
+  reinicializacao: 'reiniciamos', validacao: 'validamos', verificacao: 'verificamos', remocao: 'removemos',
+};

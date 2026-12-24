@@ -13,7 +13,7 @@ import { renderPlan } from './renderer';
 import { findingsToWarnings, reviewText } from './review';
 import { maskContext, scanContext } from './sensitive';
 import { evaluateSufficiency, recommendedWarnings } from './sufficiency';
-import { addArticles, dedupeChanges, toRecipientVoice, toTeamVoice } from './voice';
+import { actionToTeam, addArticles, dedupeChanges, toRecipientVoice, toTeamVoice } from './voice';
 import type { VoiceChange } from './voice';
 import type {
   BlockReason,
@@ -178,8 +178,9 @@ export function generate(
     classified.actionsDone = classified.actionsDone.map(convert);
     classified.actionsPlanned = classified.actionsPlanned.map(convert);
     classified.actionsDone = classified.actionsDone.map((text) => {
-      const out = addArticles(text);
-      voiceChanges.push(...out.changes);
+      const action = actionToTeam(text);
+      const out = addArticles(action.text);
+      voiceChanges.push(...action.changes, ...out.changes);
       return out.text;
     });
     if (classified.observedResult) classified.observedResult = convert(classified.observedResult);
