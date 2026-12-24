@@ -91,7 +91,9 @@ export function dedupeChanges(changes: VoiceChange[]): VoiceChange[] {
     const key = `${c.from.toLocaleLowerCase('pt-BR')}>${c.to.toLocaleLowerCase('pt-BR')}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ from: c.from.toLocaleLowerCase('pt-BR'), to: c.to.toLocaleLowerCase('pt-BR') });
+    const [from, to] = [c.from.toLocaleLowerCase('pt-BR'), c.to.toLocaleLowerCase('pt-BR')];
+    // Troca só de maiúsculas ("outlook" para "Outlook") precisa mostrar a grafia.
+    out.push(from === to ? c : { from, to });
   }
   return out;
 }

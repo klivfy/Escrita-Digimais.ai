@@ -6,6 +6,7 @@ import type { ClassifiedContext } from './classify';
 import { normalizeContext, totalChars } from './normalize';
 import { buildPlan, isNaturalStyle } from './planner';
 import { checkPolicy } from './policy';
+import { applyProductNames } from './product-names';
 import { expectedAsRequest, pendingAsRequest, pendingFromOther } from './request-voice';
 import { dedupeWarnings, scoreQuality, sortWarnings } from './quality';
 import { renderPlan } from './renderer';
@@ -168,6 +169,7 @@ export function generate(
   // 5. Planejamento e renderização
   const voiceChanges: VoiceChange[] = [];
   if (isNaturalStyle(settings, profile)) {
+    voiceChanges.push(...applyProductNames(classified));
     const convert = (text: string): string => {
       const out = toTeamVoice(text);
       voiceChanges.push(...out.changes);
