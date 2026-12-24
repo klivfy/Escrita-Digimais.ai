@@ -5,24 +5,31 @@ O analista cola uma anotação bruta; a extensão a divide em trechos e sugere o
 
 ## Como funciona
 1. **Divisão**: uma linha ou frase por trecho, sem marcadores de lista (`segmentDraft`).
-2. **Decisões fixas**: pergunta (interrogação ou palavra interrogativa) e ação ainda por fazer ("vou", "vamos", "planejado") nunca são reclassificadas pelo modelo.
-3. **Regras de palavras** (`config/draft-rules.ts`): somam pesos por campo (verbo no pretérito de 1ª pessoa, "aguardando", "persiste", "por favor" e semelhantes).
-4. **Modelo estatístico pequeno** (`config/draft-model.json`, cerca de 9 KB): Naive Bayes sobre palavras, treinado de forma reprodutível por `trainDraftModel` a partir de `scripts/data/draft-corpus.json` (165 trechos fictícios). Desempata o que as regras não decidem.
-5. **Aprendizado com as suas correções** (opt-in, o mesmo interruptor do aprendizado de redação): contagens `fix.<origem>.<destino>` viram um viés pequeno (máximo de 2 pontos, só com saldo mínimo de 3 correções), que desempata sem anular as regras.
+2. **Decisões fixas**: pergunta (interrogação ou palavra interrogativa) e ação ainda por fazer ("vou", "vamos", "planejado") nunca são reclassificadas pelo modelo. Ação sugerida no infinitivo ("trocar o cabo") ou para amanhã também sai como planejada, nunca como feita.
+3. **Sinais**: cada trecho vira uma lista de sinais: as palavras, as terminações (o fim do verbo diz se algo foi feito, constatado ou pedido, mesmo em palavra nunca vista), a posição na anotação e as regras de `config/draft-rules.ts`.
+4. **Classificador pequeno** (`config/draft-model.json`, cerca de 83 KB, 20 KB comprimido): regressão logística treinada de forma reprodutível por `trainDraftModel` a partir de anotações inteiras rotuladas (`scripts/data/draft-notes.txt`) e de 165 trechos soltos (`scripts/data/draft-corpus.json`), tudo fictício. O peso das regras também sai do treino.
+5. **Aprendizado com as suas correções** (opt-in, o mesmo interruptor do aprendizado de redação): contagens `fix.<origem>.<destino>` viram um viés pequeno (máximo de 2 pontos, só com saldo mínimo de 3 correções), que desempata sem vencer um trecho claro.
 
-## Medida atual (técnica, com dados fictícios)
+## Medida atual (24/12/2026, dados fictícios)
 
-| Conjunto | Trechos | Acerto |
-|---|---|---|
-| Anotações fictícias, escritas à parte do corpus de treino | 48 | 48 (100%) |
-| Anotações bagunçadas (abreviações, sem verbo claro) | 24 | 21 (87,5%) |
+| Conjunto | Trechos | Antes | Agora |
+|---|---|---|---|
+| Segunda leva de outro autor (Qwen3-8B), gerada depois de fechar treino e regras | 47 | 28 (60%) | **39 (83%)** |
+| Anotações do estudo de IA, fora do treino | 58 | 29 (50%) | 44 (76%) |
+| Primeira leva de outro autor (os erros dela orientaram ajustes) | 62 | 31 (50%) | 56 (90%) |
+| Anotações antigas, escritas à parte do corpus | 48 | 48 (100%) | 46 (96%) |
+| Anotações bagunçadas antigas | 24 | 21 (87,5%) | 21 (87,5%) |
 
-Erros conhecidos no conjunto bagunçado: "acompanhar até sexta" (sugerido como ação esperada em vez de pendência), "fila travada" (contexto em vez de resultado) e "wifi com problema" (sugerido como pergunta).
+A primeira medida na leva inicial de outro autor foi 40 de 62 (65%): o treino não conhecia "aguardamos", "pedimos que" nem "verifique". Regras e exemplos foram completados, e por isso esse conjunto deixou de ser medida isenta. A segunda leva foi gerada depois, sem novo ajuste.
+
+O aviso "Revise" ajuda: somando o conjunto do estudo e a segunda leva, a sugestão sem aviso acertou 71 de 78 (91%) e a sugestão com aviso, 12 de 27 (44%).
+
+Erros que continuam: gerúndio ("verificando a conexão") lido como resultado, pendência sem palavra de espera ("chega sexta", "sem a cópia não consigo simular") e constatação que começa com verbo da equipe ("verificamos que o problema está no sistema").
 
 ## Por que esses números não bastam
-- Corpus e conjuntos de teste foram escritos pela mesma pessoa (eu, o assistente) e no mesmo estilo; parte das regras foi ajustada depois de ver o conjunto bagunçado. **Os números são otimistas.**
-- Não há anotações reais. O analista real escreve de outro jeito, com siglas e nomes internos que o modelo nunca viu.
-- Expectativa honesta para o primeiro uso real: acerto bem abaixo dos 87,5%, especialmente em trechos curtos ("reboot feito", "ok") e em anotações sem verbo.
+- Tudo é fictício. As anotações de treino foram escritas por um só autor (eu, o assistente), que já conhecia o conjunto do estudo, e as de outro autor vieram de um modelo de linguagem, mais formal do que um analista com pressa.
+- São conjuntos pequenos: em 47 trechos, um erro a mais ou a menos muda a taxa em 2 pontos.
+- Não há anotações reais. Siglas e nomes internos da equipe podem derrubar o acerto. A medida que decide é a do piloto.
 
 ## O que torna isso seguro mesmo errando
 - Nada preenche o formulário sem a conferência do analista; trechos de baixa confiança são marcados como "Revise".
