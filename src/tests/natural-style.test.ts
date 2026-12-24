@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { profileWith, codes, gen } from './helpers';
+import { PARTICIPLE_OPENERS, PAST_FIRST_PERSON } from '../config/voice-lists';
 import { dedupeChanges, startsWithTeamVerb, toTeamVoice } from '../domain/voice';
 import { greetingName } from '../domain/planner';
 
@@ -15,6 +16,33 @@ describe('voz da equipe (lista fechada)', () => {
     const original = 'Reinstalação do driver; o usuário relatou lentidão';
     expect(toTeamVoice(original)).toEqual({ text: original, changes: [] });
     expect(toTeamVoice('o meuble e a minhoca').changes).toEqual([]);
+  });
+
+  it('reconhece verbos comuns de atendimento, no pretérito e no particípio', () => {
+    expect(toTeamVoice('selecionei o headset correto').text).toBe('selecionamos o headset correto');
+    expect(toTeamVoice('incluí a conta no grupo').text).toBe('incluímos a conta no grupo');
+    expect(toTeamVoice('recebi o arquivo').text).toBe('recebemos o arquivo');
+    expect(toTeamVoice('Incluído no grupo de acesso').text).toBe('Incluímos no grupo de acesso');
+    expect(toTeamVoice('Feita a limpeza').text).toBe('Fizemos a limpeza');
+    expect(toTeamVoice('a regra inclui a pasta').changes).toEqual([]);
+  });
+
+  it('toda forma da equipe nas listas termina em -mos e respeita a grafia', () => {
+    for (const form of [...Object.values(PAST_FIRST_PERSON), ...Object.values(PARTICIPLE_OPENERS)]) {
+      expect(form).toMatch(/[aeií]mos$/u);
+      expect(form).not.toMatch(/(?:gu|qu|ç)[ae]mos$/u);
+    }
+  });
+
+  it('particípio com o autor dito não vira ação da equipe', () => {
+    for (const text of ['Removido pelo usuário', 'Enviada pela operadora ontem', 'Instalado por terceiros']) {
+      expect(toTeamVoice(text)).toEqual({ text, changes: [] });
+    }
+  });
+
+  it('ações com verbo novo formam frase corrida em vez de lista', () => {
+    const r = gen('progress_update', { summary: 'teams sem áudio', actions: ['atualizei o driver de som', 'selecionei o headset correto'] });
+    expect(r.text).toContain('Até aqui, atualizamos o driver de som e selecionamos o headset correto.');
   });
 
   it('particípio só vale no início da frase', () => {
