@@ -16,6 +16,18 @@ export const PAST_FIRST_PERSON: Record<string, string> = {
   reabri: 'reabrimos', reativei: 'reativamos', reconfigurei: 'reconfiguramos', sincronizei: 'sincronizamos',
   redefini: 'redefinimos', desativei: 'desativamos', ativei: 'ativamos', movi: 'movemos', copiei: 'copiamos',
   recriei: 'recriamos', informei: 'informamos', avisei: 'avisamos', confirmei: 'confirmamos',
+  selecionei: 'selecionamos', incluí: 'incluímos', excluí: 'excluímos', adicionei: 'adicionamos',
+  apliquei: 'aplicamos', realizei: 'realizamos', executei: 'executamos', gerei: 'geramos', renovei: 'renovamos',
+  migrei: 'migramos', cadastrei: 'cadastramos', recadastrei: 'recadastramos', cancelei: 'cancelamos',
+  desinstalei: 'desinstalamos', formatei: 'formatamos', recuperei: 'recuperamos', reprocessei: 'reprocessamos',
+  transferi: 'transferimos', desliguei: 'desligamos', bloqueei: 'bloqueamos', desabilitei: 'desabilitamos',
+  baixei: 'baixamos', coloquei: 'colocamos', retirei: 'retiramos', busquei: 'buscamos', montei: 'montamos',
+  substituí: 'substituímos', sugeri: 'sugerimos', pedi: 'pedimos', mandei: 'mandamos', expliquei: 'explicamos',
+  entreguei: 'entregamos', escalei: 'escalamos', acionei: 'acionamos', contatei: 'contatamos', chamei: 'chamamos',
+  iniciei: 'iniciamos', encerrei: 'encerramos', apaguei: 'apagamos', mudei: 'mudamos', publiquei: 'publicamos',
+  preparei: 'preparamos', recebi: 'recebemos', localizei: 'localizamos', mapeei: 'mapeamos', conversei: 'conversamos',
+  entrei: 'entramos', deixei: 'deixamos', consegui: 'conseguimos', percebi: 'percebemos', acompanhei: 'acompanhamos',
+  revisei: 'revisamos', agendei: 'agendamos',
 };
 
 /** Particípio no início de uma ação ("Reinstalado o driver") para a forma de equipe ("Reinstalamos o driver"). */
@@ -27,6 +39,10 @@ export const PARTICIPLE_OPENERS: Record<string, string> = {
   redefinido: 'redefinimos', resetado: 'resetamos', habilitado: 'habilitamos', desbloqueado: 'desbloqueamos',
   encaminhado: 'encaminhamos', recriado: 'recriamos', sincronizado: 'sincronizamos', substituído: 'substituímos',
   removido: 'removemos', criado: 'criamos', alterado: 'alteramos', solicitado: 'solicitamos', enviado: 'enviamos',
+  incluído: 'incluímos', excluído: 'excluímos', adicionado: 'adicionamos', aplicado: 'aplicamos',
+  realizado: 'realizamos', executado: 'executamos', feito: 'fizemos', trocado: 'trocamos', desativado: 'desativamos',
+  desinstalado: 'desinstalamos', formatado: 'formatamos', transferido: 'transferimos', migrado: 'migramos',
+  renovado: 'renovamos', cadastrado: 'cadastramos', selecionado: 'selecionamos', acionado: 'acionamos',
 };
 
 export const FUTURE_FIRST_PERSON: Record<string, string> = {

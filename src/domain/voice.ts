@@ -33,6 +33,9 @@ function lookup(table: Record<string, string>, word: string): string | undefined
   return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
 }
 
+/** "Removido pelo usuário": quem agiu está dito, então o particípio não vira ação da equipe. */
+const HAS_AGENT = /(?<!\p{L})(?:por|pel[oa]s?)(?!\p{L})/iu;
+
 export interface VoiceChange {
   from: string;
   to: string;
@@ -55,7 +58,7 @@ export function toTeamVoice(text: string): VoiceResult {
   const converted = text.replace(WORD, (word) => {
     const isFirst = first;
     first = false;
-    if (isFirst) {
+    if (isFirst && !HAS_AGENT.test(text)) {
       const participle = lookup(PARTICIPLES, word);
       if (participle) return note(word, matchCase(word, participle));
     }
